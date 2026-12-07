@@ -250,6 +250,14 @@ main{max-width:620px;margin:0 auto;padding:6px 16px calc(110px + env(safe-area-i
 .mais-det summary{font-size:14.5px;color:var(--ink)}
 .check{display:flex;gap:10px;align-items:flex-start;margin:12px 0 4px;font-size:14.5px;cursor:pointer}
 .check input{width:22px;height:22px;margin:1px 0 0;accent-color:var(--brand);flex:none}
+.ctx{max-width:620px;margin:0 auto 4px;padding:0 16px;display:flex;gap:6px;overflow-x:auto;scrollbar-width:none}
+.ctx::-webkit-scrollbar{display:none}
+.ctx button{all:unset;cursor:pointer;white-space:nowrap;border:1.5px solid var(--line);background:var(--card);border-radius:999px;padding:7px 13px;font-size:14px;font-weight:800;color:var(--muted)}
+.ctx button[aria-pressed="true"]{background:#2E5E7E;border-color:#2E5E7E;color:#fff}
+.ctx button[data-v="eu"][aria-pressed="true"]{background:var(--brand);border-color:var(--brand)}
+.membro{display:grid;grid-template-columns:1fr 1.4fr 74px auto;gap:6px;align-items:center;margin:6px 0}
+.membro input{border:1px solid var(--line);background:var(--bg);border-radius:11px;padding:10px;min-width:0;width:100%;box-sizing:border-box}
+.membro .pct{display:flex;align-items:center;gap:3px;font-weight:800;color:var(--muted)}
 .menu-ops{display:grid;gap:10px}
 .menu-op{all:unset;cursor:pointer;display:grid;grid-template-columns:52px 1fr 18px;gap:12px;align-items:center;border:1.5px solid var(--line);border-radius:18px;padding:14px;box-sizing:border-box;width:100%}
 .menu-op:hover{border-color:var(--brand-2);background:var(--soft)}
@@ -357,7 +365,7 @@ const primeiroNome=n=>String(n||"").trim().split(/\s+/)[0]||"";
 
 /* ============ estado ============ */
 const S={me:null,perfil:null,viewUid:null,viewPerfil:null,lanc:[],fixas:[],pagar:[],carregado:false,isAdmin:false,familia:[],
-  tab:"inicio",mes:mesAtual(),mesPagar:mesAtual(),filtroCat:null,busca:"",famMes:{},sh:null,loginModo:"entrar"};
+  tab:"inicio",mes:mesAtual(),mesPagar:mesAtual(),filtroCat:null,busca:"",famMes:{},sh:null,loginModo:"entrar",ctx:"eu",casas:[],casaD:{},lancCasa:[],casasAdmin:null};
 let api=null,unsubs=[],pendingNome="";
 const readOnly=()=>S.me&&S.viewUid!==S.me.uid;
 const perfilAtivo=()=>S.viewPerfil||S.perfil||{};
@@ -371,6 +379,7 @@ const contaDe=id=>contas().find(c=>c.id===id);
 const cartaoDe=id=>cartoes().find(c=>c.id===id);
 function emojiDe(nome,tipo){if(nome==="Cartão")return"💳";const c=[...catsDe("saida"),...catsDe("entrada")].find(c=>c.nome===nome);return c?c.emoji:(tipo==="entrada"?"💰":"📦")}
 function origemNome(l){
+  if(l.virtual&&l.casaNome)return"🏠 "+l.casaNome;
   if(l.cartaoId){const c=cartaoDe(l.cartaoId);return"💳 "+(c?c.nome:"Cartão")}
   if(l.contaId){const c=contaDe(l.contaId);return c?c.emoji+" "+c.nome:""}
   return l.forma||"";
@@ -378,7 +387,8 @@ function origemNome(l){
 function toast(msg){document.querySelectorAll(".toast").forEach(t=>t.remove());const t=document.createElement("div");t.className="toast";t.textContent=msg;document.body.appendChild(t);setTimeout(()=>t.remove(),2600)}
 
 /* ============ contas e regras ============ */
-const doMes=(m,ls=S.lanc)=>ls.filter(l=>l.data&&l.data.startsWith(m));
+const lancAll=()=>readOnly()?S.lanc:[...S.lanc,...(S.lancCasa||[])];
+const doMes=(m,ls=lancAll())=>ls.filter(l=>l.data&&l.data.startsWith(m));
 function totais(ls){let e=0,s=0;for(const l of ls){if(l.ignorar)continue;if(l.tipo==="entrada")e+=l.valor;else if(l.tipo==="saida")s+=l.valor}return{e,s,sobra:e-s}}
 function porCat(ls,tipo="saida"){const m=new Map();for(const l of ls)if(l.tipo===tipo&&!l.ignorar)m.set(l.categoria||"Outros",(m.get(l.categoria||"Outros")||0)+l.valor);return[...m].sort((a,b)=>b[1]-a[1])}
 
@@ -390,7 +400,7 @@ function faturaRef(c,data){
 }
 function fechamento(c,ref){return diaVenc(c.vence>c.fecha?ref:mesAdd(ref,-1),c.fecha)}
 function fatura(c,ref){
-  const itens=S.lanc.filter(l=>l.tipo==="saida"&&l.cartaoId===c.id&&l.fatura===ref);
+  const itens=lancAll().filter(l=>(l.tipo==="saida"||l.tipo==="casamov")&&l.cartaoId===c.id&&l.fatura===ref);
   const pagos=S.lanc.filter(l=>l.tipo==="fatura"&&l.cartaoId===c.id&&l.ref===ref);
   const total=r2(soma(itens)),pagoV=r2(soma(pagos));
   return{itens,pagos,total,pagoV,resta:r2(Math.max(total-pagoV,0))};
@@ -398,8 +408,9 @@ function fatura(c,ref){
 function saldoConta(c){
   if(c.baseEm==null)return null;
   let s=c.saldoBase||0;
-  for(const l of S.lanc){
+  for(const l of lancAll()){
     if((l.criadoEm||0)<=c.baseEm||l.data>hoje())continue;
+    if(l.tipo==="casamov"){if(l.contaId===c.id)s+=l.sinal*l.valor;continue}
     if(l.tipo==="transf"){if(l.contaId===c.id)s-=l.valor;if(l.contaDestId===c.id)s+=l.valor;continue}
     if(l.contaId!==c.id)continue;
     if(l.tipo==="entrada")s+=l.valor;else s-=l.valor;
@@ -468,16 +479,20 @@ function render(){
   const nomeVer=readOnly()?(S.viewPerfil?.nome||"…"):(S.perfil?.nome||"");
   let h=`<header class="top"><div class="top-in">
     <div class="logo"><div class="logo-mark">${ICON.wallet}</div><b>Meu Bolso</b></div>
-    ${S.isAdmin&&S.minhaConta&&!readOnly()?`<button class="who" data-act="painel" aria-label="Voltar ao painel"><span class="av" style="background:var(--brand);color:#fff">${ICON.left.replace('<svg','<svg style="width:14px;height:14px"')}</span><span>Painel</span></button>`:""}
+    ${S.isAdmin&&(S.minhaConta||S.ctx!=="eu")&&!readOnly()?`<button class="who" data-act="painel" aria-label="Voltar ao painel"><span class="av" style="background:var(--brand);color:#fff">${ICON.left.replace('<svg','<svg style="width:14px;height:14px"')}</span><span>Painel</span></button>`:""}
     ${S.isAdmin&&readOnly()?`<button class="who" data-act="trocar" aria-label="Família: trocar de conta"><span class="av" style="background:${corAv(nomeVer)}">${esc(inicial(nomeVer))}</span><span>${esc(primeiroNome(nomeVer))}</span>${ICON.down}</button>`:""}
   </div></header>`;
   if(api.mode==="demo")h+=`<div class="banner demo"><div><span>Modo demonstração: dados de exemplo, só neste aparelho.</span></div></div>`;
   if(readOnly())h+=`<div class="banner"><div><span>Vendo a conta de <b>${esc(S.viewPerfil?.nome)}</b> · só leitura</span><button data-act="voltar">Voltar à família</button></div></div>`;
-  const hub=S.isAdmin&&!readOnly()&&!S.minhaConta;
+  const emCasa=!readOnly()&&S.ctx!=="eu"&&casaAtual();
+  if(S.ctx!=="eu"&&!emCasa)S.ctx="eu";
+  const hub=S.isAdmin&&!readOnly()&&!S.minhaConta&&!emCasa;
   if(hub)S.tab="familia";
-  const v={inicio:vInicio,lista:vLista,pagar:vPagar,familia:vFamilia,mais:vMais}[S.tab]||vInicio;
+  if(emCasa&&casaRO())h+=`<div class="banner"><div><span>Vendo <b>${esc(emCasa.nome)}</b> · só leitura</span><button data-act="painel">Voltar ao painel</button></div></div>`;
+  if(!readOnly()&&!hub&&S.casas.length)h+=vCtx();
+  const v=emCasa?({inicio:vCasaInicio,lista:vCasaLista,pagar:vCasaPagar,mais:vCasaAcerto}[S.tab]||vCasaInicio):({inicio:vInicio,lista:vLista,pagar:vPagar,familia:vFamilia,mais:vMais}[S.tab]||vInicio);
   h+=`<main>${hub||S.carregado?v():'<div class="load">Carregando…</div>'}</main>`;
-  if(!hub)h+=vNav();
+  if(!hub)h+=emCasa?vNavCasa():vNav();
   app.innerHTML=h;
   if(S.tab==="familia")carregarFamilia();
 }
@@ -537,6 +552,7 @@ function vInicio(){
   let maior=null;for(const[c,v]of cats){const d=v-(catsAnt.get(c)||0);if(catsAnt.size&&d>=50&&(!maior||d>maior[1]))maior=[c,d]}
   if(maior&&!cur)dicas.push(["","🔺",`<b>${esc(maior[0])}</b> subiu ${brl0(maior[1])} em relação a ${mesCurto(ant)}.`]);
   if(t.e>0&&t.sobra>=t.e*.2&&!cur)dicas.push(["good","🌱",`Guardou ${Math.round(t.sobra/t.e*100)}% do que entrou. Mandou bem!`]);
+  if(!ro&&cur)for(const c of S.casas){const me=meuEmail();for(const f of frasesAcerto(c)){if(f.de===me)dicas.unshift(["info","🏠",`<b>${esc(c.nome)}</b>: você deve ${brl(f.v)} para ${esc(nomeM(c,f.para))}.<div class="acts"><button class="link" data-act="ctx" data-v="${esc(c.id)}">Abrir a casa</button></div>`]);else if(f.para===me)dicas.unshift(["info","🏠",`<b>${esc(c.nome)}</b>: ${esc(nomeM(c,f.de))} te deve ${brl(f.v)}.<div class="acts"><button class="link" data-act="ctx" data-v="${esc(c.id)}">Abrir a casa</button></div>`])}}
   if(dicas.length)h+=`<div class="dicas">${dicas.slice(0,3).map(([k,i,txt])=>`<div class="dica ${k}"><i>${i}</i><div>${txt}</div></div>`).join("")}</div>`;
 
   if(cur){
@@ -605,7 +621,7 @@ function vLista(){
   return h+`<div id="lista">${vItens()}</div>`;
 }
 function vItens(){
-  let ls=doMes(S.mes);
+  let ls=doMes(S.mes).filter(l=>l.tipo!=="casamov");
   if(S.filtroCat)ls=ls.filter(l=>l.categoria===S.filtroCat);
   const q=S.busca.trim().toLowerCase();
   if(q){const qt=q.replace(/^#/,"");ls=ls.filter(l=>(l.tags||[]).some(t=>t.toLowerCase().includes(qt))||(!q.startsWith("#")&&((l.descricao||"").toLowerCase().includes(q)||catLabel(l).toLowerCase().includes(q)||origemNome(l).toLowerCase().includes(q))))}
@@ -622,8 +638,9 @@ function vItens(){
       const cor=ent?"var(--in-soft)":neutro?"var(--soft)":corCat(l.categoria)+"1f";
       const sub=tr?nomeConta(l.contaId)+" → "+nomeConta(l.contaDestId):[fat?"Pagamento de fatura":catLabel(l),origemNome(l)].filter(Boolean).join(" · ");
       const tags=(l.tags||[]).map(t=>"#"+t).join(" ");
+      const subF=l.virtual?`${l.categoria} · 🏠 ${l.casaNome} · sua parte ${l.pct}% de ${brl(l.total)}`:sub;
       h+=`<button class="item" data-act="editar" data-id="${esc(l.id)}"><span class="ic" style="background:${cor}">${fat?"💳":tr?"↔️":emojiDe(l.categoria,l.tipo)}</span>
-        <span style="min-width:0"><div class="t">${esc(l.descricao||(tr?"Transferência":l.categoria))}${l.parcela?`<span class="tag">${l.parcela.n}/${l.parcela.total}</span>`:""}${l.ignorar?`<span class="tag">fora dos totais</span>`:""}</div><div class="s">${esc(sub)}${tags?` <span style="color:var(--blue)">${esc(tags)}</span>`:""}</div></span>
+        <span style="min-width:0"><div class="t">${esc(l.descricao||(tr?"Transferência":l.categoria))}${l.parcela?`<span class="tag">${l.parcela.n}/${l.parcela.total}</span>`:""}${l.ignorar?`<span class="tag">fora dos totais</span>`:""}</div><div class="s">${esc(subF)}${tags?` <span style="color:var(--blue)">${esc(tags)}</span>`:""}</div></span>
         <span class="v num ${ent?"in":neutro?"tr":"out"}" ${l.ignorar?'style="opacity:.55"':""}>${ent?"+":neutro?"":"−"}${brl(l.valor)}</span></button>`;
     }
     h+=`</div>`;
@@ -684,6 +701,7 @@ function vFamilia(){
   const v=S.hubView||"home";
   if(v==="familia")return vSub("Contas da família","Veja como cada um está no mês")+vHubFamilia();
   if(v==="acessos")return vSub("Acessos ao app","Quem pode entrar e lançar")+vHubAcessos();
+  if(v==="casas"){if(!S.casasAdmin)api.todasCasas().then(l=>{S.casasAdmin=l;render()}).catch(()=>{S.casasAdmin=[];render()});return vSub("Casas","Quem mora junto e divide as contas")+vHubCasas()}
   if(v==="config")return vSub("Configurações","Categorias usadas pela família")+vHubConfig();
   return vHubHome();
 }
@@ -700,6 +718,7 @@ function vHubHome(){
   <div class="tiles">
     <button class="tile" data-act="minhas"><span class="tic" style="background:#7A4FB5">${ICON.wallet}</span><span class="tt">Minhas finanças</span><span class="td">Seus lançamentos, cartões e contas a pagar, só para você.</span><span class="tf">${(()=>{const n=doMes(mesAtual()).length;return n?n+" lançamento"+(n>1?"s":"")+" este mês":"Comece a lançar"})()}${ICON.right}</span></button>
     ${tile("familia",ICON.users,"var(--brand)","Contas da família","Abra a conta de cada pessoa para ver lançamentos, gastos e o que falta pagar.",`${ps.length} ${ps.length===1?"pessoa":"pessoas"}`)}
+    ${tile("casas",ICON.home,"#2E5E7E","Casas","Espaço compartilhado de quem mora junto: contas da casa, quem pagou e acerto.",`${S.casas.length?S.casas.length+" sua"+(S.casas.length>1?"s":""):"Criar e acompanhar"}`)}
     ${tile("acessos",ICON.key,"#3B6EA1","Acessos","Libere quem pode usar o app e bloqueie quando precisar.",`${lib} liberado${lib===1?"":"s"}${aguard?` · ${aguard} sem conta ainda`:""}`)}
     ${tile("config",ICON.gear,"#8A5A1C","Configurações","Categorias de gasto e de entrada usadas por todos.",`${ncat} categorias`)}
   </div>
@@ -799,7 +818,7 @@ const origensOps=(comCartao)=>[...contas().map(c=>["c:"+c.id,c.emoji+" "+esc(c.n
 function abrirSheet(sh){if(readOnly()&&!["fatinfo","pago"].includes(sh.kind))return;S.sh=sh;sheetRender(true)}
 function fecharSheet(){document.querySelector(".ov")?.remove();S.sh=null}
 function sheetRender(primeira){
-  const R={imp:shImport,subs:shSubs,catg:shCatg,menu:shMenu,lanc:shLanc,pagar:shPagar,pago:shPago,fixa:shFixa,pagaritem:shPagarItem,conta:shConta,cartao:shCartao,fatinfo:shFatura}[S.sh.kind];
+  const R={cmenu:shCMenu,cgasto:shCasaForm,cconta:shCasaForm,cdep:shCasaForm,cacerto:shCasaForm,cpagar:shCasaForm,citem:shCItem,cajustes:shCAjustes,imp:shImport,subs:shSubs,catg:shCatg,menu:shMenu,lanc:shLanc,pagar:shPagar,pago:shPago,fixa:shFixa,pagaritem:shPagarItem,conta:shConta,cartao:shCartao,fatinfo:shFatura}[S.sh.kind];
   let ov=document.querySelector(".ov"),sc=0;
   if(!ov){ov=document.createElement("div");ov.className="ov";ov.dataset.act="fecharov";ov.innerHTML=`<div class="sheet" role="dialog" aria-modal="true"></div>`;document.body.appendChild(ov)}
   const sh=ov.querySelector(".sheet");sc=sh.scrollTop;
@@ -922,6 +941,7 @@ function shLanc(){
   return h;
 }
 function atualizarPrev(){
+  cPrev();
   const p=$("#prev");if(!p||!S.sh||S.sh.kind!=="lanc")return;const F=efetivo(S.sh);
   let t="";
   if(F.modo==="saida"&&F.origem.startsWith("k:")){
@@ -1121,20 +1141,39 @@ document.addEventListener("click",async ev=>{
     case "novo":novoLanc(d.modo);break;
     case "menu":abrirSheet({kind:"menu"});break;
     case "minhas":S.minhaConta=true;S.tab="inicio";S.mes=mesAtual();render();scrollTo(0,0);break;
-    case "painel":S.minhaConta=false;S.hubView="home";S.tab="familia";fecharSheet();render();scrollTo(0,0);break;
+    case "painel":S.minhaConta=false;S.ctx="eu";S.hubView="home";S.tab="familia";fecharSheet();render();scrollTo(0,0);break;
     case "hub":S.minhaConta=false;S.hubView=d.v;S.tab="familia";render();scrollTo(0,0);break;
     case "recarregar":location.reload();break;
     case "sairbloq":api.sair();break;
     case "addacesso":{const e=($("#novoacesso").value||"").trim().toLowerCase();if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e))return toast("Digite um e-mail válido.");const l=[...(S.acesso||[])];if(l.includes(e))return toast("Esse e-mail já está liberado.");l.push(e);
       try{await api.setAcesso(l);S.acesso=l;toast("Liberado! Avise a pessoa para tocar em “Tentar de novo”.");render()}catch(x){toast("Não consegui salvar. Confira as regras do Firebase.")}break}
     case "delacesso":{if(!confirmar(el,"Toque de novo no × para tirar"))return;const l=(S.acesso||[]).filter((_,i)=>i!==+d.i);try{await api.setAcesso(l);S.acesso=l;render()}catch(x){toast("Não consegui salvar.")}break}
-    case "editar":{if(readOnly())return toast("Só leitura: quem edita é o dono da conta.");const l=S.lanc.find(x=>x.id===d.id);if(l)editarLanc(l);break}
+    case "editar":{if(String(d.id).startsWith("cv")){const l=lancAll().find(x=>x.id===d.id);if(l){S.ctx=l.casaId;S.tab="lista";render();scrollTo(0,0)}break}
+      if(readOnly())return toast("Só leitura: quem edita é o dono da conta.");const l=S.lanc.find(x=>x.id===d.id);if(l)editarLanc(l);break}
     case "fechar":case "fecharov":fecharSheet();break;
     case "set":{let v=d.v;if(/^\d+$/.test(v)&&["parcelas","nParc"].includes(d.k))v=+v;
       if(d.toggle&&String(S.sh[d.k])===String(v))v="";
       S.sh[d.k]=v;if(d.k==="categoria"){S.sh.sub="";S.sh.novaSubAberta=false}if(d.k==="via"&&v==="cartao"&&!String(S.sh.origem).startsWith("k:")&&cartoes().length)S.sh.origem="k:"+cartoes()[0].id;if(d.k==="modo"){S.sh.categoria="";S.sh.origem=d.v==="entrada"?(contas().length===1?"c:"+contas()[0].id:""):S.sh.origem;if(S.sh.origem.startsWith("k:")&&d.v!=="saida")S.sh.origem="";if(d.v!=="conta"&&S.sh.data>hoje())S.sh.data=hoje()}
       sheetRender();break}
     case "lsalvar":salvarLanc(!!d.outro);break;
+    case "ctx":if(d.v==="eu"){S.ctx="eu";if(S.isAdmin)S.minhaConta=true}else{S.ctx=d.v;assinarCasa(d.v)}S.tab="inicio";S.mes=mesAtual();fecharSheet();render();scrollTo(0,0);break;
+    case "abrircasa":assinarCasa(d.id);S.ctx=d.id;S.tab="inicio";S.mes=mesAtual();render();scrollTo(0,0);break;
+    case "cnovo":novoCasa(d.modo);break;
+    case "ceditar":{if(casaRO())return;const l=cD(S.ctx).lanc.find(x=>x.id===d.id);if(l)editarCasaLanc(l);break}
+    case "csalvar":salvarCasa();break;
+    case "cexcluir":if(confirmar(el)){api.casaRemove(S.ctx,"lancamentos",S.sh.id).catch(()=>toast("Não consegui excluir."));fecharSheet();toast("Excluído.")}break;
+    case "citem":abrirSheetCasa({kind:"citem",k:d.k,id:d.id,ref:d.ref});break;
+    case "cpagar":{if(casaRO())return;const c=casaAtual(),x=casaContasDoMes(c,d.ref).find(i=>i.k===d.k&&i.id===d.id);if(!x)return;
+      abrirSheet({kind:"cpagar",ik:x.k,iid:x.id,ref:x.ref,titulo:x.descricao+(x.parc?" "+x.parc:""),descricao:x.descricao+(x.parc?" "+x.parc:""),categoria:x.categoria,divisao:x.obj.divisao||null,cents:Math.round(x.valor*100),pagou:c.temConta?"casa":meuEmail(),origem:"",data:hoje()});break}
+    case "cdesfazer":if(confirmar(el,"Toque de novo")){api.casaRemove(S.ctx,"lancamentos",d.lid);fecharSheet();toast("Pagamento desfeito.")}break;
+    case "cfixaparar":if(confirmar(el)){const f=cD(S.ctx).fixas.find(x=>x.id===d.id);api.casaUpdate(S.ctx,"fixas",d.id,{...f,id:undefined,fim:mesAdd(d.ref,-1)});fecharSheet();toast("Não vai mais aparecer a partir de "+mesCurto(d.ref)+".")}break;
+    case "cpagarexcluir":if(confirmar(el)){api.casaRemove(S.ctx,"pagar",d.id);fecharSheet();toast("Excluída.")}break;
+    case "cacertonovo":abrirSheet({kind:"cacerto",cents:Math.round(+d.v*100),data:hoje(),de:d.de,para:d.para,origem:""});break;
+    case "cajustes":abrirAjustes(casaAtual());break;
+    case "ccriar":abrirAjustes(null);break;
+    case "mbadd":S.sh.membros.push({nome:"",email:"",pct:0});sheetRender();break;
+    case "mbtirar":S.sh.membros.splice(+d.i,1);sheetRender();break;
+    case "csalvarajustes":salvarAjustes();break;
     case "modelo":baixarModelo();break;
     case "confimport":executarImport();break;
     case "desfazimport":if(confirmar(el,"Toque de novo para desfazer"))desfazerImport(d.id);break;
@@ -1209,6 +1248,7 @@ document.addEventListener("input",e=>{
   const t=e.target;
   if(t.id==="busca"){S.busca=t.value;$("#lista").innerHTML=vItens();return}
   if(!S.sh)return;
+  if(t.dataset.mb!=null){const m=S.sh.membros[+t.dataset.mb];if(m)m[t.dataset.f]=t.dataset.f==="pct"?+t.value:t.value;return}
   if(t.dataset.money){const c=Math.min(parseInt(t.value.replace(/\D/g,"")||"0",10),99999999);S.sh[t.dataset.money]=c;if(t.dataset.money==="saldoC")S.sh.saldoMexido=true;t.value=brl(c/100);atualizarPrev();return}
   if(t.dataset.bind&&t.type==="checkbox"){S.sh[t.dataset.bind]=t.checked;return}
   if(t.dataset.bind){S.sh[t.dataset.bind]=t.dataset.num?(t.value===""?"":+t.value):t.value;
@@ -1460,8 +1500,327 @@ async function aoEntrar(user){
   S.perfil=p;
   try{S.catGlobal=await api.getCategorias()}catch(e){S.catGlobal=null}
   await abrirConta(user.uid);render();
+  try{iniciarCasas()}catch(e){console.warn(e)}
   // administradora: só ela consegue ler a lista de acesso
   try{S.acesso=await api.getAcesso();S.isAdmin=true;S.tab="familia";render();S.familia=await listarFamilia();S.famMes={};render()}catch(e){}
+}
+
+/* ============ ESPAÇO DA CASA (casais / quem mora junto) ============ */
+const meuEmail=()=>String(S.me?.email||"").toLowerCase();
+let casasUnsub=null;
+function casaAtual(){if(S.ctx==="eu")return null;return S.casas.find(c=>c.id===S.ctx)||(S.casasAdmin||[]).find(c=>c.id===S.ctx)||null}
+const casaRO=()=>{const c=casaAtual();return!c||!(c.emails||[]).includes(meuEmail())};
+const cD=id=>S.casaD[id]||{lanc:[],fixas:[],pagar:[]};
+const membrosDe=c=>c.membros&&c.membros.length?c.membros:(c.emails||[]).map(e=>({email:e,nome:e.split("@")[0]}));
+function nomeM(c,email){if(email==="casa")return"Conta da casa";const m=membrosDe(c).find(x=>x.email===email);return m?primeiroNome(m.nome):String(email||"").split("@")[0]}
+function divDe(c,l){
+  const d=(l&&l.divisao)||c.divisao||{};const ms=membrosDe(c);
+  const soma=ms.reduce((a,m)=>a+(+d[m.email]||0),0);
+  if(!soma){const r={};ms.forEach(m=>r[m.email]=100/ms.length);return r}
+  const r={};ms.forEach(m=>r[m.email]=(+d[m.email]||0)*100/soma);return r;
+}
+const pctTxt=(c,l)=>{const d=divDe(c,l);return membrosDe(c).map(m=>Math.round(d[m.email])).join("/")};
+function assinarCasa(id){
+  if(S.casaD[id])return;S.casaD[id]={lanc:[],fixas:[],pagar:[]};
+  for(const[col,k]of[["lancamentos","lanc"],["fixas","fixas"],["pagar","pagar"]])
+    api.casaWatch(id,col,ls=>{S.casaD[id][k]=ls;refazerCasa();render();if(S.sh&&String(S.sh.kind).startsWith("c")&&document.querySelector(".ov"))sheetRender()},e=>console.warn(e));
+}
+function iniciarCasas(){
+  if(casasUnsub||!api.casasDe)return;
+  casasUnsub=api.casasDe(meuEmail(),list=>{S.casas=list.sort((a,b)=>(a.nome||"").localeCompare(b.nome||""));list.forEach(c=>assinarCasa(c.id));refazerCasa();render()},e=>console.warn(e));
+}
+/* parte de cada um nas finanças pessoais (opção 1) */
+function refazerCasa(){
+  const me=meuEmail(),out=[];
+  for(const c of S.casas){
+    if(!(c.emails||[]).includes(me))continue;
+    for(const l of cD(c.id).lanc){
+      const mv=(l.contas||{})[me]||{};
+      if(l.tipo==="gasto"){
+        const p=divDe(c,l)[me]||0,parte=r2(l.valor*p/100);
+        if(parte>0)out.push({id:"cv"+c.id+"_"+l.id,virtual:true,casaId:c.id,casaNome:c.nome,tipo:"saida",valor:parte,total:l.valor,pct:Math.round(p),data:l.data,categoria:l.categoria||"Outros",sub:"",descricao:l.descricao||l.categoria,tags:[],criadoEm:l.criadoEm||0});
+        if(l.pagou===me&&(mv.contaId||mv.cartaoId)){const o={id:"cm"+l.id,virtual:true,tipo:"casamov",sinal:-1,valor:l.valor,data:l.data,contaId:mv.contaId||"",cartaoId:mv.cartaoId||"",descricao:"Casa: "+(l.descricao||l.categoria),categoria:l.categoria,criadoEm:l.criadoEm||0};
+          if(o.cartaoId){const k=cartaoDe(o.cartaoId);if(k)o.fatura=mv.fatura||faturaRef(k,l.data)}out.push(o)}
+      }else if(l.tipo==="deposito"&&l.quem===me&&mv.contaId)out.push({id:"cm"+l.id,virtual:true,tipo:"casamov",sinal:-1,valor:l.valor,data:l.data,contaId:mv.contaId,descricao:"Depósito na conta da casa",criadoEm:l.criadoEm||0});
+      else if(l.tipo==="acerto"&&mv.contaId&&(l.de===me||l.para===me))out.push({id:"cm"+l.id,virtual:true,tipo:"casamov",sinal:l.de===me?-1:1,valor:l.valor,data:l.data,contaId:mv.contaId,descricao:"Acerto da casa",criadoEm:l.criadoEm||0});
+    }
+  }
+  S.lancCasa=out;
+}
+/* saldo entre os moradores (todo o histórico) */
+function balancoCasa(c){
+  const ms=membrosDe(c),b={};ms.forEach(m=>b[m.email]=0);let pote=0;
+  for(const l of cD(c.id).lanc){
+    if(l.tipo==="gasto"){const d=divDe(c,l);if(l.pagou==="casa")pote-=l.valor;else if(l.pagou in b)b[l.pagou]+=l.valor;ms.forEach(m=>b[m.email]-=l.valor*(d[m.email]||0)/100)}
+    else if(l.tipo==="deposito"){if(l.quem in b)b[l.quem]+=l.valor;pote+=l.valor}
+    else if(l.tipo==="acerto"){if(l.de in b)b[l.de]+=l.valor;if(l.para in b)b[l.para]-=l.valor}
+  }
+  const dp=divDe(c,null);const adj={};ms.forEach(m=>adj[m.email]=r2(b[m.email]-pote*(dp[m.email]||0)/100));
+  return{adj,pote:r2(pote)};
+}
+function frasesAcerto(c){
+  const{adj}=balancoCasa(c);const ms=membrosDe(c);
+  const cred=ms.filter(m=>adj[m.email]>0.009).map(m=>({...m,v:adj[m.email]})),deb=ms.filter(m=>adj[m.email]<-0.009).map(m=>({...m,v:-adj[m.email]}));
+  const out=[];let i=0,j=0;
+  while(i<deb.length&&j<cred.length){const v=r2(Math.min(deb[i].v,cred[j].v));out.push({de:deb[i].email,para:cred[j].email,v});deb[i].v-=v;cred[j].v-=v;if(deb[i].v<0.01)i++;if(cred[j].v<0.01)j++}
+  return out;
+}
+function casaContasDoMes(c,m){
+  const D_=cD(c.id),out=[];
+  for(const f of D_.fixas){if(f.inicio&&m<f.inicio)continue;if(f.fim&&m>f.fim)continue;const pago=D_.lanc.find(l=>l.fixaId===f.id&&l.ref===m);out.push({k:"fixa",id:f.id,ref:m,descricao:f.descricao,categoria:f.categoria,valor:pago?pago.valor:f.valor,venc:diaVenc(m,f.dia),pago,resta:pago?0:f.valor,obj:f})}
+  for(const p of D_.pagar){if(!p.vencimento||!p.vencimento.startsWith(m))continue;const pago=D_.lanc.find(l=>l.pagarId===p.id);out.push({k:"pagar",id:p.id,ref:m,descricao:p.descricao,parc:p.total>1?p.n+"/"+p.total:"",categoria:p.categoria,valor:pago?pago.valor:p.valor,venc:p.vencimento,pago,resta:pago?0:p.valor,obj:p})}
+  return out.sort((a,b)=>a.venc.localeCompare(b.venc));
+}
+function casaPendentes(c){const cur=mesAtual();const r=[];for(let i=3;i>=1;i--)r.push(...casaContasDoMes(c,mesAdd(cur,-i)).filter(x=>!x.pago&&x.venc<hoje()));r.push(...casaContasDoMes(c,cur).filter(x=>!x.pago));return r}
+
+/* --- telas da casa --- */
+function vCtx(){
+  return `<div class="ctx"><button data-act="ctx" data-v="eu" aria-pressed="${S.ctx==="eu"}">👤 ${S.isAdmin?"Minhas finanças":"Eu"}</button>${S.casas.map(c=>`<button data-act="ctx" data-v="${esc(c.id)}" aria-pressed="${S.ctx===c.id}">🏠 ${esc(c.nome)}</button>`).join("")}</div>`;
+}
+function vNavCasa(){
+  const c=casaAtual(),b=(t,ic,l,badge)=>`<button data-tab="${t}" aria-current="${S.tab===t}">${ICON[ic]}<span>${l}</span>${badge?`<span class="badge">${badge}</span>`:""}</button>`;
+  const atr=c?casaPendentes(c).filter(x=>x.venc<=hoje()).length:0;
+  return `<nav class="nav"><div class="nav-in">${b("inicio","home","Casa")}${b("lista","list","Lançamentos")}
+    ${casaRO()?`<button class="fab" data-act="painel" aria-label="Voltar ao painel" style="background:var(--muted);box-shadow:none">${ICON.users}</button>`:`<button class="fab" data-act="cnovo" aria-label="Lançar na casa">${ICON.plus}</button>`}
+    ${b("pagar","cal","A pagar",atr)}${b("mais","users","Acerto")}</div></nav>`;
+}
+function linhaAcerto(c){
+  const fr=frasesAcerto(c);
+  if(!fr.length)return `<div class="dica good"><i>🤝</i><div>Vocês estão quites.</div></div>`;
+  return fr.map(f=>`<div class="dica info"><i>🤝</i><div><b>${esc(nomeM(c,f.de))}</b> deve <b>${brl(f.v)}</b> para <b>${esc(nomeM(c,f.para))}</b>.${casaRO()?"":`<div class="acts"><button class="link" data-act="cacertonovo" data-de="${esc(f.de)}" data-para="${esc(f.para)}" data-v="${f.v}">Registrar acerto</button></div>`}</div></div>`).join("");
+}
+function vCasaInicio(){
+  const c=casaAtual();if(!c)return"";
+  const ls=cD(c.id).lanc.filter(l=>l.data&&l.data.startsWith(S.mes));
+  const gastos=ls.filter(l=>l.tipo==="gasto"),tot=r2(soma(gastos)),ms=membrosDe(c);
+  const parte={},pagou={};ms.forEach(m=>{parte[m.email]=0;pagou[m.email]=0});pagou.casa=0;
+  for(const l of gastos){const d=divDe(c,l);ms.forEach(m=>parte[m.email]+=l.valor*(d[m.email]||0)/100);pagou[l.pagou]=(pagou[l.pagou]||0)+l.valor}
+  let h=vMes();
+  h+=`<section class="card resumo" style="background:#2E5E7E"><div class="lbl">Gastos da casa ${S.mes===mesAtual()?"até agora":"no mês"}</div><div class="big num">${brl(tot)}</div>
+    <div class="row">${ms.map(m=>`<div><span class="lbl">Parte de ${esc(primeiroNome(m.nome))}</span><b class="num">${brl(parte[m.email])}</b></div>`).join("")}</div>
+    <div class="meter-txt" style="margin-top:10px">Divisão padrão: ${esc(ms.map(m=>primeiroNome(m.nome)).join("/"))} ${pctTxt(c,null)}</div></section>`;
+  h+=`<div class="dicas">${linhaAcerto(c)}</div>`;
+  if(S.mes===mesAtual()){const pend=casaPendentes(c);
+    if(pend.length)h+=`<section class="card" style="padding:16px 4px 6px"><h2 style="padding:0 14px">A pagar da casa <button class="link" data-tab="pagar">Ver tudo</button></h2><div>${pend.slice(0,4).map(x=>linhaPgCasa(x)).join("")}</div></section>`}
+  if(c.temConta){const{pote}=balancoCasa(c);h+=`<section class="card"><h2>Conta da casa</h2><div class="contas-l"><div class="cl" style="cursor:default"><span class="ic">🏦</span><span><b>Saldo da conta da casa</b><span class="s">depósitos − contas pagas por ela</span></span><span class="v num" style="color:${pote<0?"var(--out)":"inherit"}">${brl(pote)}</span></div></div></section>`}
+  if(gastos.length){
+    h+=`<section class="card"><h2>Quem pagou</h2><div class="formas">${[...ms.map(m=>[nomeM(c,m.email),pagou[m.email]]),...(c.temConta?[["Conta da casa",pagou.casa]]:[])].map(([n,v])=>`<div class="forma"><span>${esc(n)}</span><b class="num">${brl0(v||0)}</b></div>`).join("")}</div></section>`;
+    const cats=porCat(gastos.map(l=>({...l,tipo:"saida"}))),max=cats[0]?.[1]||1;
+    h+=`<section class="card"><h2>Para onde foi o dinheiro da casa</h2><div class="cats">${cats.map(([k,v])=>{const cor=corCat(k);return `<div class="cat" style="cursor:default"><span class="ic" style="background:${cor}1f">${emojiDe(k,"saida")}</span><span class="nm"><span>${esc(k)}</span><em>${Math.round(v/tot*100)}%</em></span><span class="vl num">${brl(v)}</span><span class="bar"><i style="width:${Math.max(v/max*100,2)}%;background:${cor}"></i></span></div>`}).join("")}</div></section>`;
+  }else h+=`<div class="card vazio"><div class="em">🏠</div><h2>Nada lançado na casa em ${mesCurto(S.mes)}</h2>${casaRO()?"":`<p class="muted">Toque no + para lançar um gasto da casa, uma conta que vence ou um depósito.</p>`}</div>`;
+  return h;
+}
+function vCasaLista(){
+  const c=casaAtual();if(!c)return"";
+  const ls=cD(c.id).lanc.filter(l=>l.data&&l.data.startsWith(S.mes)).sort((a,b)=>b.data.localeCompare(a.data)||(b.criadoEm||0)-(a.criadoEm||0));
+  let h=vMes();
+  if(!ls.length)return h+`<div class="card vazio"><div class="em">🔍</div><p class="muted">Nada lançado na casa neste mês.</p></div>`;
+  const g=new Map();for(const l of ls){if(!g.has(l.data))g.set(l.data,[]);g.get(l.data).push(l)}
+  for(const[d,it]of g){
+    h+=`<div class="dia"><span>${diaNome(d)}</span><span class="num">${(()=>{const s=soma(it.filter(l=>l.tipo==="gasto"));return s?"−"+brl(s):""})()}</span></div><div class="itens">`;
+    for(const l of it){
+      let ic,t,s,v,cls="out";
+      if(l.tipo==="gasto"){ic=emojiDe(l.categoria,"saida");t=l.descricao||l.categoria;s=`${l.categoria} · pagou ${nomeM(c,l.pagou)} · ${l.divisao?pctTxt(c,l):"padrão "+pctTxt(c,null)}`;v="−"+brl(l.valor)}
+      else if(l.tipo==="deposito"){ic="🏦";t="Depósito na conta da casa";s=nomeM(c,l.quem)+(l.descricao?" · "+l.descricao:"");v=brl(l.valor);cls="tr"}
+      else{ic="🤝";t="Acerto";s=nomeM(c,l.de)+" → "+nomeM(c,l.para);v=brl(l.valor);cls="tr"}
+      h+=`<button class="item" data-act="ceditar" data-id="${esc(l.id)}"><span class="ic" style="background:${l.tipo==="gasto"?corCat(l.categoria)+"1f":"var(--soft)"}">${ic}</span><span style="min-width:0"><div class="t">${esc(t)}</div><div class="s">${esc(s)}</div></span><span class="v num ${cls}">${v}</span></button>`;
+    }
+    h+=`</div>`;
+  }
+  return h;
+}
+function linhaPgCasa(x){
+  const st=statusItem(x),feito=!!x.pago,c=casaAtual();
+  return `<div class="pg ${feito?"feito":""}"><span class="ic">${emojiDe(x.categoria,"saida")}</span>
+    <button class="info" data-act="citem" data-k="${x.k}" data-id="${esc(x.id)}" data-ref="${x.ref}"><div class="t">${esc(x.descricao)}${x.parc?`<span class="tag">${x.parc}</span>`:""}</div><div class="s ${feito?"ok":st.cls}">${feito?"Pago por "+esc(nomeM(c,x.pago.pagou))+" em "+fmtDia(x.pago.data):esc(st.txt)}</div></button>
+    <div class="dir"><b class="num">${brl(x.valor)}</b>${feito?`<span class="okchip">✓ Pago</span>`:casaRO()?"":`<button class="pay" data-act="cpagar" data-k="${x.k}" data-id="${esc(x.id)}" data-ref="${x.ref}">Paguei</button>`}</div></div>`;
+}
+function vCasaPagar(){
+  const c=casaAtual();if(!c)return"";
+  const m=S.mesPagar,itens=casaContasDoMes(c,m),D_=cD(c.id);
+  let h=vMes("mesPagar",12);
+  if(!D_.fixas.length&&!D_.pagar.length)return h+`<div class="card vazio"><div class="em">🗓️</div><h2>Nenhuma conta da casa cadastrada</h2><p class="muted">Cadastre financiamento, condomínio, luz, internet… O app avisa o vencimento e quem pagar toca em <b>Paguei</b>.</p>${casaRO()?"":`<button class="btn" data-act="cnovo" data-modo="cconta">Cadastrar conta da casa</button>`}</div>`;
+  const falta=r2(soma(itens.filter(x=>!x.pago),x=>x.valor));
+  h+=`<section class="card resumo pagar"><div class="lbl">Falta pagar da casa${m===mesAtual()?" este mês":" em "+mesCurto(m)}</div><div class="big num">${brl(falta)}</div></section>`;
+  const ab=itens.filter(x=>!x.pago),fe=itens.filter(x=>x.pago);
+  if(ab.length)h+=`<div class="sec-t">Para pagar</div><div class="itens">${ab.map(linhaPgCasa).join("")}</div>`;
+  if(fe.length)h+=`<div class="sec-t">Pagas</div><div class="itens">${fe.map(linhaPgCasa).join("")}</div>`;
+  if(!itens.length)h+=`<div class="card"><p class="muted" style="margin:0">Nenhuma conta da casa em ${mesCurto(m)}.</p></div>`;
+  if(!casaRO())h+=`<div style="height:14px"></div><button class="btn sec full" data-act="cnovo" data-modo="cconta">+ Conta da casa para pagar</button>`;
+  return h;
+}
+function vCasaAcerto(){
+  const c=casaAtual();if(!c)return"";
+  const{adj,pote}=balancoCasa(c),ms=membrosDe(c);
+  let h=`<div class="subhead" style="margin-top:2px"><div><h1>Acerto da casa</h1><p>Somando tudo o que já foi lançado em ${esc(c.nome)}</p></div></div>`;
+  h+=`<div class="dicas">${linhaAcerto(c)}</div>`;
+  h+=`<section class="card"><h2>Situação de cada um</h2><div class="contas-l">${ms.map(m=>{const v=adj[m.email];return `<div class="cl" style="cursor:default"><span class="av" style="width:38px;height:38px;font-size:15px;background:${corAv(m.nome)}">${esc(inicial(m.nome))}</span><span><b>${esc(m.nome)}</b><span class="s">${Math.abs(v)<0.01?"em dia":v>0?"pagou a mais: tem a receber":"pagou a menos: tem a pagar"}</span></span><span class="v num" style="color:${v<-0.009?"var(--out)":v>0.009?"var(--in)":"inherit"}">${Math.abs(v)<0.01?"—":brl(Math.abs(v))}</span></div>`}).join("")}</div>
+    ${c.temConta?`<p class="faint small" style="margin:8px 0 0">O dinheiro que sobra na conta da casa (${brl(pote)}) é dividido pela divisão padrão nessa conta.</p>`:""}</section>`;
+  if(!casaRO())h+=`<div class="acoes ${c.temConta?"dois":""}">${c.temConta?`<button class="btn sec" data-act="cnovo" data-modo="cdep">🏦 Depositar na conta</button>`:""}<button class="btn sec" data-act="cnovo" data-modo="cacerto">🤝 Registrar acerto</button></div>`;
+  h+=`<section class="card" style="margin-top:14px"><h2>Ajustes da casa</h2><div class="mini-lista"><div><span>Moradores</span><b>${esc(ms.map(m=>m.nome).join(", "))}</b></div><div><span>Divisão padrão</span><b>${pctTxt(c,null)}</b></div><div><span>Conta da casa</span><b>${c.temConta?"sim":"não"}</b></div></div>${casaRO()&&!S.isAdmin?"":`<button class="btn sec sm" data-act="cajustes">Mudar ajustes</button>`}</section>`;
+  return h;
+}
+
+/* --- folhas da casa --- */
+const CTIT={cgasto:"🧾 Gasto da casa",cconta:"🗓️ Conta da casa para pagar",cdep:"🏦 Depósito na conta da casa",cacerto:"🤝 Acerto entre vocês"};
+function shCMenu(){
+  const c=casaAtual();const op=(modo,ic,t,s,cor)=>`<button class="menu-op" data-act="cnovo" data-modo="${modo}"><span class="mi" style="background:${cor}">${ic}</span><span><b>${t}</b><span>${s}</span></span>${ICON.right}</button>`;
+  return shHead("Lançar em "+esc(c.nome))+`<div class="menu-ops">
+    ${op("cgasto","🧾","Gasto da casa","Mercado, luz, móveis… diga quem pagou e como dividir","var(--out-soft)")}
+    ${op("cconta","🗓️","Conta da casa para pagar","Vence numa data ou todo mês: financiamento, condomínio, internet","var(--blue-soft)")}
+    ${c.temConta?op("cdep","🏦","Depósito na conta da casa","Sua parte do mês para a conta da casa","var(--in-soft)"):""}
+    ${op("cacerto","🤝","Acerto entre vocês","Quando uma passa o Pix para a outra","var(--soft)")}</div>`;
+}
+function divChips(F){
+  const c=casaAtual(),ms=membrosDe(c);
+  const ops=[["padrao","Padrão "+pctTxt(c,null)],["igual","Meio a meio"],...ms.map(m=>["so:"+m.email,"Só "+primeiroNome(m.nome)]),...(ms.length===2?[["outra","Outra"]]:[])];
+  let h=`<div class="campo"><span>Como dividir</span>${chipsSel("div",ops,F.div)}`;
+  if(F.div==="outra")h+=`<div class="dois-campos"><label class="campo"><span>Parte de ${esc(primeiroNome(ms[0].nome))} (%)</span><input type="number" inputmode="numeric" min="0" max="100" data-bind="pct1" data-num="1" value="${F.pct1??50}"></label><label class="campo"><span>Parte de ${esc(primeiroNome(ms[1].nome))}</span><input disabled value="${100-(+F.pct1||0)}%"></label></div>`;
+  return h+`</div>`;
+}
+function divObj(F){
+  const c=casaAtual(),ms=membrosDe(c);
+  if(F.div==="padrao")return null;
+  if(F.div==="igual"){const r={};ms.forEach(m=>r[m.email]=100/ms.length);return r}
+  if(F.div==="outra"){const p=Math.max(0,Math.min(100,+F.pct1||0));return{[ms[0].email]:p,[ms[1].email]:100-p}}
+  if(String(F.div).startsWith("so:")){const e=F.div.slice(3),r={};ms.forEach(m=>r[m.email]=m.email===e?100:0);return r}
+  return null;
+}
+function divParaF(c,d){
+  if(!d)return{div:"padrao"};const ms=membrosDe(c),v=ms.map(m=>+d[m.email]||0);
+  if(v.every(x=>Math.abs(x-100/ms.length)<0.01))return{div:"igual"};
+  const so=ms.find(m=>(+d[m.email]||0)>=99.99);if(so)return{div:"so:"+so.email};
+  return ms.length===2?{div:"outra",pct1:v[0]}:{div:"padrao"};
+}
+function shCasaForm(){
+  const F=S.sh,c=casaAtual(),ms=membrosDe(c),me=meuEmail(),k=F.kind,ed=!!F.id;
+  let h=`<h2><span style="display:flex;align-items:center;gap:8px">${ed||k==="cpagar"?"":`<button class="x" data-act="cnovo" aria-label="Voltar">${ICON.left}</button>`}${k==="cpagar"?"Paguei: "+esc(F.titulo):ed?"Editar":CTIT[k]}</span><button class="x" data-act="fechar" aria-label="Fechar">${ICON.x}</button></h2>`;
+  if(k==="cconta"&&!ed)h+=`<div class="campo"><span>Essa conta é…</span>${chipsSel("rec",[["uma","1️⃣ Só uma vez"],["mes","📅 Todo mês"],["parc","🧾 Parcelada"]],F.rec)}</div>`;
+  h+=`<div class="valor-lbl">${k==="cconta"?(F.rec==="mes"?"Valor por mês (pode ser aproximado)":F.rec==="parc"?"Valor de cada parcela":"Valor"):k==="cpagar"?"Valor pago":"Valor"}</div>`+moneyIn("cents",k==="cgasto"||k==="cpagar"?"o":"p");
+  if(k==="cgasto"||k==="cconta")h+=`<label class="campo"><span>${k==="cconta"?"Nome da conta":"Descrição"}</span><input data-bind="descricao" value="${esc(F.descricao||"")}" placeholder="${k==="cconta"?"ex.: Financiamento, Condomínio, Internet":"ex.: Mercado, Luz, Sofá"}" maxlength="60" autocomplete="off"></label><div class="campo"><span>Categoria</span>${gridCat("saida",F.categoria)}</div>`;
+  if(k==="cconta"&&F.rec==="parc")h+=`<div class="campo"><span>Quantas parcelas faltam?</span>${chipsSel("nParc",[[2,"2"],[3,"3"],[4,"4"],[5,"5"],[6,"6"],[10,"10"],[12,"12"]],F.nParc)}</div>`;
+  if(k==="cgasto"||k==="cpagar"){
+    h+=`<div class="campo"><span>Quem pagou</span>${chipsSel("pagou",[...ms.map(m=>[m.email,(m.email===me?"Eu ("+primeiroNome(m.nome)+")":primeiroNome(m.nome))]),...(c.temConta?[["casa","🏦 Conta da casa"]]:[])],F.pagou)}</div>`;
+    if(F.pagou===me)h+=`<div class="campo"><span>Saiu de qual conta sua? (opcional)</span>${chipsSel("origem",origensOps(true),F.origem,true)}<p class="faint small" style="margin:2px 0 0">Serve para o saldo da sua conta. No seu resumo entra só a sua parte.</p></div>`;
+  }
+  if(k==="cgasto"||k==="cconta")h+=divChips(F);
+  if(k==="cdep"){h+=`<div class="campo"><span>Quem depositou</span>${chipsSel("quem",ms.map(m=>[m.email,m.email===me?"Eu":primeiroNome(m.nome)]),F.quem)}</div>`;
+    if(F.quem===me)h+=`<div class="campo"><span>Saiu de qual conta sua? (opcional)</span>${chipsSel("origem",origensOps(false),F.origem,true)}</div>`}
+  if(k==="cacerto"){h+=`<div class="campo"><span>Quem pagou o acerto</span>${chipsSel("de",ms.map(m=>[m.email,m.email===me?"Eu":primeiroNome(m.nome)]),F.de)}</div><div class="campo"><span>Para quem</span>${chipsSel("para",ms.map(m=>[m.email,m.email===me?"Eu":primeiroNome(m.nome)]),F.para)}</div>`;
+    if(F.de===me||F.para===me)h+=`<div class="campo"><span>${F.de===me?"Saiu de qual conta sua?":"Entrou em qual conta sua?"} (opcional)</span>${chipsSel("origem",origensOps(false),F.origem,true)}</div>`}
+  const fut=k==="cconta";
+  h+=`<label class="campo"><span>${k==="cconta"?(F.rec==="mes"?"Próximo vencimento":"Vencimento"):"Data"}</span><input type="date" data-bind="data" value="${F.data}" ${fut?"":`max="${hoje()}"`}></label>`;
+  h+=`<div class="prev" id="cprev"></div><div class="erro" id="sherro" hidden></div>`;
+  h+=ed?`<div class="acoes dois"><button class="btn danger" data-act="cexcluir">Excluir</button><button class="btn" data-act="csalvar">Salvar</button></div>`:`<div class="acoes"><button class="btn full" data-act="csalvar">${k==="cpagar"?"Confirmar pagamento":"Salvar"}</button></div>`;
+  return h;
+}
+function cPrev(){
+  const p=$("#cprev");if(!p||!S.sh||!["cgasto","cconta","cpagar"].includes(S.sh.kind))return;
+  const c=casaAtual(),F=S.sh,v=F.cents/100;const d=F.kind==="cpagar"?(F.divisao||null):divObj(F);const dd=divDe(c,d?{divisao:d}:null);
+  p.innerHTML=v>0?membrosDe(c).map(m=>`${esc(primeiroNome(m.nome))}: <b>${brl(v*(dd[m.email]||0)/100)}</b>`).join(" · "):"";p.hidden=!(v>0);
+}
+function novoCasa(modo){
+  const c=casaAtual();if(!c||casaRO())return;
+  if(!modo)return abrirSheet({kind:"cmenu"});
+  const me=meuEmail(),ms=membrosDe(c),outro=ms.find(m=>m.email!==me)?.email||"";
+  const base={kind:modo,cents:0,data:hoje(),descricao:"",categoria:"",div:"padrao",pct1:50,origem:"",focarValor:true};
+  if(modo==="cgasto")return abrirSheet({...base,pagou:me});
+  if(modo==="cconta")return abrirSheet({...base,rec:"mes",nParc:2});
+  if(modo==="cdep")return abrirSheet({...base,quem:me});
+  if(modo==="cacerto"){const fr=frasesAcerto(c)[0];return abrirSheet({...base,de:fr?fr.de:me,para:fr?fr.para:outro,cents:fr?Math.round(fr.v*100):0})}
+}
+function editarCasaLanc(l){
+  const c=casaAtual(),me=meuEmail(),mv=(l.contas||{})[me]||{};
+  const origem=mv.cartaoId?"k:"+mv.cartaoId:mv.contaId?"c:"+mv.contaId:"";
+  const b={id:l.id,cents:Math.round(l.valor*100),data:l.data,descricao:l.descricao||"",origem,orig:l};
+  if(l.tipo==="gasto")abrirSheet({kind:"cgasto",...b,categoria:l.categoria,pagou:l.pagou,...divParaF(c,l.divisao)});
+  else if(l.tipo==="deposito")abrirSheet({kind:"cdep",...b,quem:l.quem});
+  else abrirSheet({kind:"cacerto",...b,de:l.de,para:l.para});
+}
+async function salvarCasa(){
+  const F=S.sh,c=casaAtual(),me=meuEmail(),agora=Date.now(),k=F.kind;
+  if(!(F.cents>0))return erroSh("Coloque o valor.");
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(F.data))return erroSh("Data inválida.");
+  const v=F.cents/100,oc=origemCampos(F.origem);
+  const contas=o=>{const r={...((F.orig||{}).contas||{})};delete r[me];if(o&&(oc.contaId||oc.cartaoId)){r[me]={contaId:oc.contaId||"",cartaoId:oc.cartaoId||""};if(oc.cartaoId){const kk=cartaoDe(oc.cartaoId);if(kk)r[me].fatura=faturaRef(kk,F.data)}}return r};
+  let p;
+  if(k==="cgasto"||k==="cpagar"){
+    if(k==="cgasto"&&!F.categoria)return erroSh("Escolha uma categoria.");
+    if(!F.pagou)return erroSh("Diga quem pagou.");
+    const l={tipo:"gasto",valor:v,data:F.data,descricao:(F.descricao||"").trim(),categoria:F.categoria||"Outros",pagou:F.pagou,divisao:k==="cpagar"?(F.divisao||null):divObj(F),contas:contas(F.pagou===me),criadoPor:me,criadoEm:F.orig?.criadoEm||agora};
+    if(k==="cpagar"){if(F.ik==="fixa"){l.fixaId=F.iid;l.ref=F.ref}else l.pagarId=F.iid}
+    else if(F.orig){for(const x of["fixaId","ref","pagarId"])if(F.orig[x])l[x]=F.orig[x]}
+    p=F.id?api.casaUpdate(c.id,"lancamentos",F.id,l):api.casaAdd(c.id,"lancamentos",l);
+  }else if(k==="cconta"){
+    if(!(F.descricao||"").trim())return erroSh("Dê um nome para a conta.");if(!F.categoria)return erroSh("Escolha uma categoria.");
+    const b={descricao:F.descricao.trim(),categoria:F.categoria,valor:v,divisao:divObj(F),criadoEm:agora};
+    if(F.rec==="mes")p=api.casaAdd(c.id,"fixas",{...b,dia:+F.data.slice(8),inicio:F.data.slice(0,7)});
+    else{const n=F.rec==="parc"?Math.max(2,+F.nParc||2):1,g="g"+novoId();p=Promise.all(Array.from({length:n},(_,i)=>api.casaAdd(c.id,"pagar",{...b,vencimento:addMesesData(F.data,i),n:i+1,total:n,grupo:g,criadoEm:agora+i})))}
+    S.mesPagar=F.data.slice(0,7)<mesAtual()?mesAtual():F.data.slice(0,7);S.tab="pagar";
+  }else if(k==="cdep"){
+    if(!F.quem)return erroSh("Diga quem depositou.");
+    const l={tipo:"deposito",valor:v,data:F.data,quem:F.quem,descricao:(F.descricao||"").trim(),contas:contas(F.quem===me),criadoPor:me,criadoEm:F.orig?.criadoEm||agora};
+    p=F.id?api.casaUpdate(c.id,"lancamentos",F.id,l):api.casaAdd(c.id,"lancamentos",l);
+  }else if(k==="cacerto"){
+    if(!F.de||!F.para||F.de===F.para)return erroSh("Escolha quem pagou e para quem (pessoas diferentes).");
+    const l={tipo:"acerto",valor:v,data:F.data,de:F.de,para:F.para,contas:contas(F.de===me||F.para===me),criadoPor:me,criadoEm:F.orig?.criadoEm||agora};
+    p=F.id?api.casaUpdate(c.id,"lancamentos",F.id,l):api.casaAdd(c.id,"lancamentos",l);
+  }
+  fecharSheet();toast(k==="cpagar"?"Pago! ✓":F.id?"Alterado.":"Lançado na casa!");render();
+  Promise.resolve(p).catch(e=>{console.warn(e);toast("Não consegui salvar. Confira a internet.")});
+}
+function shCItem(){
+  const F=S.sh,c=casaAtual(),x=casaContasDoMes(c,F.ref).find(i=>i.k===F.k&&i.id===F.id);if(!x)return shHead("Conta");
+  let h=shHead(esc(x.descricao)+(x.parc?" · "+x.parc:""));
+  h+=`<div class="mini-lista"><div><span>Vencimento</span><b>${fmtDia(x.venc)}</b></div><div><span>Valor</span><b>${brl(x.valor)}</b></div><div><span>Divisão</span><b>${pctTxt(c,x.obj)}</b></div>${x.pago?`<div><span>Pago por</span><b>${esc(nomeM(c,x.pago.pagou))} em ${fmtDia(x.pago.data)}</b></div>`:""}</div>`;
+  if(casaRO())return h;
+  h+=`<div class="acoes">${x.pago?`<button class="btn danger full" data-act="cdesfazer" data-lid="${esc(x.pago.id)}">Desfazer pagamento</button>`:`<button class="btn full" data-act="cpagar" data-k="${x.k}" data-id="${esc(x.id)}" data-ref="${x.ref}">Paguei</button>`}
+    ${x.k==="fixa"?`<button class="btn sec full" data-act="cfixaparar" data-id="${esc(x.id)}" data-ref="${x.ref}">Parar de cobrar a partir de ${mesCurto(x.ref)}</button>`:`<button class="btn danger full" data-act="cpagarexcluir" data-id="${esc(x.id)}">Excluir esta conta</button>`}</div>`;
+  return h;
+}
+function shCAjustes(){
+  const F=S.sh,admin=S.isAdmin;
+  let h=shHead(F.id?"Ajustes da casa":"Nova casa");
+  h+=`<label class="campo"><span>Nome da casa</span><input data-bind="nome" value="${esc(F.nome||"")}" placeholder="ex.: Casa Jessica e Thaís" maxlength="40"></label>`;
+  h+=`<div class="sec-t" style="margin-top:6px">Moradores e divisão padrão</div>`;
+  F.membros.forEach((m,i)=>{h+=`<div class="membro"><input data-mb="${i}" data-f="nome" value="${esc(m.nome)}" placeholder="Nome" maxlength="30"><input data-mb="${i}" data-f="email" type="email" value="${esc(m.email)}" placeholder="e-mail" ${admin?"":"disabled"}><label class="pct"><input data-mb="${i}" data-f="pct" type="number" inputmode="numeric" min="0" max="100" value="${m.pct}">%</label>${admin&&F.membros.length>2?`<button class="x" data-act="mbtirar" data-i="${i}" aria-label="Tirar">${ICON.x}</button>`:""}</div>`});
+  if(admin)h+=`<button class="link" data-act="mbadd" style="margin:4px 0 8px">+ Adicionar morador</button>`;
+  h+=`<p class="faint small" style="margin:4px 0">A soma das porcentagens deve dar 100. Cada gasto pode ter outra divisão na hora de lançar.</p>`;
+  h+=`<label class="check"><input type="checkbox" data-bind="temConta" ${F.temConta?"checked":""}><span><b>Usar conta da casa</b><span class="muted small" style="display:block">Para quando vocês depositam a parte de cada uma numa conta só da casa e pagam as contas de lá.</span></span></label>`;
+  if(admin&&!F.id)h+=`<p class="faint small">Os e-mails precisam estar liberados em Acessos para a pessoa conseguir entrar no app.</p>`;
+  h+=`<div class="erro" id="sherro" hidden></div><div class="acoes"><button class="btn full" data-act="csalvarajustes">${F.id?"Salvar":"Criar casa"}</button></div>`;
+  return h;
+}
+function abrirAjustes(c){
+  const d=c?divDe(c,null):{};
+  abrirSheetCasa({kind:"cajustes",id:c?.id||"",nome:c?.nome||"",temConta:!!c?.temConta,membros:c?membrosDe(c).map(m=>({nome:m.nome,email:m.email,pct:Math.round(d[m.email]*100)/100})):[{nome:"",email:"",pct:50},{nome:"",email:"",pct:50}]});
+}
+function abrirSheetCasa(sh){S.sh=sh;sheetRender(true)}
+async function salvarAjustes(){
+  const F=S.sh;const ms=F.membros.map(m=>({nome:String(m.nome||"").trim(),email:String(m.email||"").trim().toLowerCase(),pct:+m.pct||0})).filter(m=>m.email);
+  if(!String(F.nome||"").trim())return erroSh("Dê um nome para a casa.");
+  if(ms.length<2)return erroSh("Coloque pelo menos dois moradores com e-mail.");
+  if(ms.some(m=>!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(m.email)))return erroSh("Algum e-mail não parece certo.");
+  if(new Set(ms.map(m=>m.email)).size!==ms.length)return erroSh("Tem e-mail repetido.");
+  const tot=ms.reduce((a,m)=>a+m.pct,0);if(Math.abs(tot-100)>0.5)return erroSh(`A divisão soma ${tot}%. Ajuste para dar 100%.`);
+  const doc={nome:F.nome.trim(),membros:ms.map(m=>({nome:m.nome||m.email.split("@")[0],email:m.email})),emails:ms.map(m=>m.email),divisao:Object.fromEntries(ms.map(m=>[m.email,m.pct])),temConta:!!F.temConta};
+  try{
+    if(F.id){const old=casaAtual()||(S.casasAdmin||[]).find(c=>c.id===F.id)||{};if(!S.isAdmin)doc.emails=old.emails;await api.casaSalvar(F.id,{...old,...doc,id:undefined})}
+    else{doc.criadoEm=Date.now();await api.casaCriar(doc)}
+    fecharSheet();toast(F.id?"Ajustes salvos.":"Casa criada!");
+    if(S.isAdmin){S.casasAdmin=await api.todasCasas();}render();
+  }catch(e){console.warn(e);erroSh("Não consegui salvar. Confira as regras do Firebase.")}
+}
+/* painel: cartão Casas */
+function vHubCasas(){
+  const cs=S.casasAdmin;
+  let h=`<p class="muted" style="margin:0 0 12px;font-size:14px">Espaços compartilhados de quem mora junto. Cada morador vê e lança na casa; a parte de cada um entra nas finanças pessoais.</p>`;
+  if(!cs)return h+`<div class="load" style="min-height:90px">Carregando…</div>`;
+  if(!cs.length)h+=`<div class="card vazio"><div class="em">🏠</div><h2>Nenhuma casa ainda</h2><p class="muted">Crie a casa, coloque os moradores e a divisão padrão.</p></div>`;
+  for(const c of cs){const eu=(c.emails||[]).includes(meuEmail());
+    h+=`<button class="pessoa" data-act="abrircasa" data-id="${esc(c.id)}"><span class="av" style="background:#2E5E7E">🏠</span><span><b>${esc(c.nome)}</b><span class="s">${esc(membrosDe(c).map(m=>primeiroNome(m.nome)).join(" e "))} · ${pctTxt(c,null)}${eu?" · você mora aqui":""}</span></span>${ICON.right}</button>`}
+  h+=`<button class="btn full" data-act="ccriar" style="margin-top:6px">+ Nova casa</button>`;
+  return h;
 }
 
 /* ============ dados: Firebase ou demonstração ============ */
@@ -1491,12 +1850,20 @@ async function firebaseApi(cfg){
     getAcesso:async()=>{const s=await D.getDoc(D.doc(db,"config","acesso"));return s.exists()?(s.data().emails||[]):[]},
     setAcesso:emails=>D.setDoc(D.doc(db,"config","acesso"),{emails}),
     getCategorias:async()=>{const s=await D.getDoc(D.doc(db,"config","categorias"));return s.exists()?s.data():null},
+    casasDe:(email,cb,er)=>D.onSnapshot(D.query(D.collection(db,"casas"),D.where("emails","array-contains",email)),s=>cb(s.docs.map(d=>({id:d.id,...d.data()}))),er),
+    todasCasas:async()=>{const s=await D.getDocs(D.collection(db,"casas"));return s.docs.map(d=>({id:d.id,...d.data()}))},
+    casaCriar:async o=>(await D.addDoc(D.collection(db,"casas"),limpa(o))).id,
+    casaSalvar:(id,o)=>D.setDoc(D.doc(db,"casas",id),limpa(o)),
+    casaWatch:(id,c,cb,er)=>D.onSnapshot(D.collection(db,"casas",id,c),s=>cb(s.docs.map(d=>({id:d.id,...d.data()}))),er),
+    casaAdd:(id,c,o)=>D.addDoc(D.collection(db,"casas",id,c),limpa(o)),
+    casaUpdate:(id,c,did,o)=>D.setDoc(D.doc(db,"casas",id,c,did),limpa(o)),
+    casaRemove:(id,c,did)=>D.deleteDoc(D.doc(db,"casas",id,c,did)),
     setCategorias:c=>D.setDoc(D.doc(db,"config","categorias"),{saida:c.saida,entrada:c.entrada}),
     lancDoMes:async(uid,m)=>{const s=await D.getDocs(D.query(col(uid,"lancamentos"),D.where("data",">=",m+"-01"),D.where("data","<=",m+"-31")));return s.docs.map(d=>d.data())},
   };
 }
 function demoApi(){
-  const KEY="meubolso-demo-v2";
+  const KEY="meubolso-demo-v3";
   let st=null;try{st=JSON.parse(localStorage.getItem(KEY))}catch{}
   if(!st||!st.perfis)st=seedDemo();
   const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(st))}catch{}};
@@ -1505,6 +1872,12 @@ function demoApi(){
   const emit=(uid,c)=>(L[key(uid,c)]||[]).forEach(cb=>cb(arr(uid,c).map(x=>({...x}))));
   const limpa=o=>{const r={...o};delete r.id;for(const k in r)if(r[k]===undefined)delete r[k];return r};
   const nid=()=>"d"+novoId();
+  if(!st.casas)st.casas=seedCasa();
+  const CL=[],CW={};
+  const casasLista=email=>Object.entries(st.casas||{}).filter(([,c])=>(c.doc.emails||[]).includes(email)).map(([id,c])=>({id,...structuredClone(c.doc)}));
+  const emitCasas=()=>CL.forEach(x=>x.cb(casasLista(x.email)));
+  const cArr=(id,c)=>((st.casas[id].col[c])??=[]);
+  const cEmit=(id,c)=>(CW[id+"/"+c]||[]).forEach(cb=>cb(cArr(id,c).map(x=>({...x}))));
   return{mode:"demo",
     onAuth:cb=>setTimeout(()=>cb({uid:"eu",email:"demonstracao@meubolso"}),0),
     login:async()=>{},criar:async()=>{},reset:async()=>{},
@@ -1522,9 +1895,38 @@ function demoApi(){
     lancDoMes:async(uid,m)=>arr(uid,"lancamentos").filter(l=>l.data.startsWith(m)),
     getAcesso:async()=>st.acesso||(st.acesso=["rodrigo@exemplo.com"]),
     getCategorias:async()=>st.catGlobal?structuredClone(st.catGlobal):null,
+    casasDe:(email,cb)=>{CL.push({email,cb});setTimeout(()=>cb(casasLista(email)),0);return()=>{}},
+    todasCasas:async()=>Object.entries(st.casas||{}).map(([id,c])=>({id,...structuredClone(c.doc)})),
+    casaCriar:async o=>{const id="c"+novoId();(st.casas??={})[id]={doc:limpa(o),col:{lancamentos:[],fixas:[],pagar:[]}};save();emitCasas();return id},
+    casaSalvar:async(id,o)=>{st.casas[id].doc=limpa(o);save();emitCasas()},
+    casaWatch:(id,c,cb)=>{(CW[id+"/"+c]??=[]).push(cb);setTimeout(()=>cb(cArr(id,c).map(x=>({...x}))),0);return()=>{}},
+    casaAdd:async(id,c,o)=>{cArr(id,c).push({...limpa(o),id:nid()});save();cEmit(id,c)},
+    casaUpdate:async(id,c,did,o)=>{const a=cArr(id,c),i=a.findIndex(x=>x.id===did);if(i>=0)a[i]={...limpa(o),id:did};save();cEmit(id,c)},
+    casaRemove:async(id,c,did)=>{st.casas[id].col[c]=cArr(id,c).filter(x=>x.id!==did);save();cEmit(id,c)},
     setCategorias:async c=>{st.catGlobal=structuredClone(c);save()},
     setAcesso:async emails=>{st.acesso=[...emails];save()},
   };
+}
+function seedCasa(){
+  const cur=mesAtual(),ant=mesAdd(cur,-1),hd=+hoje().slice(8),J="demonstracao@meubolso",T="thais@exemplo.com";
+  const L=[],F=[],P=[];let n=0;const id=()=>"cs"+(n++);
+  const g=(m,dia,valor,desc,cat,pagou,divisao,extra)=>{const d=diaVenc(m,dia);if(m===cur&&dia>hd)return;L.push({id:id(),tipo:"gasto",valor,data:d,descricao:desc,categoria:cat,pagou,divisao:divisao||null,contas:pagou===J?{[J]:{contaId:"it",cartaoId:""}}:{},criadoPor:J,criadoEm:n,...(extra||{})})};
+  const fin={id:id(),descricao:"Financiamento",categoria:"Moradia",valor:2400,dia:5,inicio:ant,divisao:null,criadoEm:0};
+  const cond={id:id(),descricao:"Condomínio",categoria:"Moradia",valor:420,dia:17,inicio:ant,divisao:null,criadoEm:0};
+  const net={id:id(),descricao:"Internet",categoria:"Celular e internet",valor:120,dia:12,inicio:ant,divisao:{[J]:50,[T]:50},criadoEm:0};
+  F.push(fin,cond,net);
+  for(const m of[ant,cur]){
+    if(m===ant||hd>=3){L.push({id:id(),tipo:"deposito",valor:3000,data:diaVenc(m,3),quem:J,descricao:"",contas:{[J]:{contaId:"it"}},criadoPor:J,criadoEm:n});L.push({id:id(),tipo:"deposito",valor:2000,data:diaVenc(m,3),quem:T,descricao:"",contas:{},criadoPor:T,criadoEm:n})}
+    g(m,5,2400,"Financiamento","Moradia","casa",null,{fixaId:fin.id,ref:m});
+    g(m,12,120,"Internet","Celular e internet","casa",{[J]:50,[T]:50},{fixaId:net.id,ref:m});
+    if(m===ant)g(m,17,420,"Condomínio","Moradia","casa",null,{fixaId:cond.id,ref:m});
+    g(m,8,380.5,"Assaí","Mercado",J,{[J]:50,[T]:50});
+    g(m,9,236.8,"Luz","Contas da casa",T,null);
+    g(m,11,96,"Farmácia","Saúde",T,{[J]:50,[T]:50});
+  }
+  g(ant,20,1890,"Sofá","Família",J,null);
+  const gr="giptu";for(let i=0;i<3;i++)P.push({id:id(),descricao:"IPTU",categoria:"Moradia",valor:310,vencimento:diaVenc(mesAdd(cur,i),25),n:i+1,total:3,grupo:gr,divisao:null,criadoEm:0});
+  return{casa1:{doc:{nome:"Casa Jessica e Thaís",membros:[{nome:"Jessica",email:J},{nome:"Thaís",email:T}],emails:[J,T],divisao:{[J]:60,[T]:40},temConta:true,criadoEm:0},col:{lancamentos:L,fixas:F,pagar:P}}};
 }
 function seedDemo(){
   let s=11;const rnd=()=>(s=(s*16807)%2147483647)/2147483647,pick=a=>a[Math.floor(rnd()*a.length)];
