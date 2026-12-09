@@ -364,7 +364,13 @@ summary{cursor:pointer;font-weight:800}
   main{padding-bottom:48px}
   body.comnav{padding-left:236px}
   body.comnav .top-in,body.comnav .banner,body.comnav .ctx,body.comnav main{max-width:none;margin-left:0;margin-right:0;padding-left:36px;padding-right:36px}
-  body.comnav main:not(.larga)>*{max-width:1040px}
+  body.comnav .mes{max-width:560px}
+  main.grade{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;align-items:stretch;align-content:start}
+  main.grade>*{margin:0;min-width:0}
+  main.grade>.subhead,main.grade>.mes,main.grade>.abas,main.grade>.hub-hello,main.grade>.menu-list{grid-column:1/-1}
+  main.grade>.menu-list{display:grid;grid-template-columns:repeat(2,1fr)}
+  main.grade>.menu-list .menu-row:nth-child(2){border-top:0}
+  main.grade>.menu-list .menu-row:nth-child(even){border-left:1px solid var(--line)}
   body.comnav .nav{top:0;bottom:0;right:auto;width:236px;border-top:0;border-right:1px solid var(--line);padding:0}
   body.comnav .nav-in{flex-direction:column;align-items:stretch;justify-content:flex-start;height:auto;max-width:none;padding:86px 14px 20px;gap:4px}
   body.comnav .nav button{flex:none;flex-direction:row;gap:12px;font-size:15px;padding:12px 14px;border-radius:12px;color:var(--muted)}
@@ -394,6 +400,11 @@ summary{cursor:pointer;font-weight:800}
   .hero-contas{flex-wrap:wrap;overflow:visible}
 }
 @media(min-width:1450px){
+  main.grade{grid-template-columns:repeat(3,minmax(0,1fr))}
+  main.grade>.menu-list{grid-template-columns:repeat(3,1fr)}
+  main.grade>.menu-list .menu-row:nth-child(3){border-top:0}
+  main.grade>.menu-list .menu-row:nth-child(even){border-left:0}
+  main.grade>.menu-list .menu-row:not(:nth-child(3n+1)){border-left:1px solid var(--line)}
   main.larga{grid-template-columns:repeat(3,minmax(0,1fr))}
   main.larga>.hz-res{order:1}main.larga>.hz-pag{order:2}main.larga>.hz-ros{order:3}
   main.larga>.hz-com{order:4}main.larga>.hz-seis{order:5}main.larga>.hz-car{order:6}
@@ -598,9 +609,9 @@ function render(){
   if(emCasa&&casaRO())h+=`<div class="banner"><div><span>Vendo <b>${esc(emCasa.nome)}</b> · só leitura</span><button data-act="painel">Voltar ao painel</button></div></div>`;
   if(!readOnly()&&!hub&&S.casas.length)h+=vCtx();
   const v=emCasa?({inicio:vCasaInicio,lista:vCasaLista,pagar:vCasaPagar,mais:vCasaAcerto}[S.tab]||vCasaInicio):({inicio:()=>vInicio("home"),lista:vLista,contas:vContas,menu:vMenu,pagar:()=>vSubM("pagar")+vPagar(),categorias:()=>vSubM("categorias")+vCategorias(),relatorios:()=>vSubM("relatorios")+vInicio("rel"),familia:vFamilia,mais:()=>vSubM("mais")+vMais()}[S.tab]||(()=>vInicio("home")));
-  const larga=!hub&&S.tab==="inicio";
+  const larga=!hub&&S.tab==="inicio";const grade=!hub&&!emCasa&&["relatorios","categorias","mais","menu"].includes(S.tab);
   document.body.classList.toggle("comnav",!hub);
-  h+=`<main class="${larga?"larga":""}">${hub||S.carregado?v():'<div class="load">Carregando…</div>'}</main>`;
+  h+=`<main class="${larga?"larga":grade?"grade":""}">${hub||S.carregado?v():'<div class="load">Carregando…</div>'}</main>`;
   if(!hub)h+=emCasa?vNavCasa():vNav();
   app.innerHTML=h;
   if(S.tab==="familia")carregarFamilia();
