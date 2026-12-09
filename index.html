@@ -347,30 +347,56 @@ summary{cursor:pointer;font-weight:800}
 .cg-subs{display:flex;flex-wrap:wrap;gap:6px}
 .cg-acoes{display:flex;flex-wrap:wrap;gap:16px;margin-top:10px;font-size:14px}
 .cg-acoes .del{color:var(--out)}
+.sel{width:100%;box-sizing:border-box;appearance:none;-webkit-appearance:none;border:1.5px solid var(--line);background:var(--card) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%235F6A65' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat right 12px center/18px;border-radius:14px;padding:13px 40px 13px 14px;font:inherit;font-size:16px;font-weight:700;color:var(--ink);cursor:pointer}
+.sel:focus{outline:none;border-color:var(--brand)}
+.rosca{display:grid;grid-template-columns:150px 1fr;gap:16px;align-items:center}
+.rosca svg{width:150px;height:150px}
+.rosca-leg{display:flex;flex-direction:column;gap:2px;min-width:0}
+.rosca-leg button{all:unset;cursor:pointer;display:grid;grid-template-columns:10px 1fr auto;gap:8px;align-items:center;padding:5px 4px;border-radius:8px;font-size:14px;font-weight:600}
+.rosca-leg button:hover{background:var(--soft)}
+.rosca-leg span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rosca-leg i{width:10px;height:10px;border-radius:3px}
+@media(max-width:360px){.rosca{grid-template-columns:1fr;justify-items:center}}
 .fab-l{display:none}
 @media(min-width:1000px){
-  .top-in,.banner,.ctx,main{max-width:900px}
+  .top-in,.banner,.ctx,main{max-width:1100px}
+  .tiles{grid-template-columns:repeat(3,1fr)}
   main{padding-bottom:48px}
   body.comnav{padding-left:236px}
+  body.comnav .top-in,body.comnav .banner,body.comnav .ctx,body.comnav main{max-width:none;margin-left:0;margin-right:0;padding-left:36px;padding-right:36px}
+  body.comnav main:not(.larga)>*{max-width:1040px}
   body.comnav .nav{top:0;bottom:0;right:auto;width:236px;border-top:0;border-right:1px solid var(--line);padding:0}
   body.comnav .nav-in{flex-direction:column;align-items:stretch;justify-content:flex-start;height:auto;max-width:none;padding:86px 14px 20px;gap:4px}
   body.comnav .nav button{flex:none;flex-direction:row;gap:12px;font-size:15px;padding:12px 14px;border-radius:12px;color:var(--muted)}
   body.comnav .nav button:hover{background:var(--soft)}
   body.comnav .nav button[aria-current="true"]{background:var(--soft);color:var(--brand)}
   body.comnav .nav button svg{width:21px;height:21px}
-  body.comnav .nav .fab{order:-1;width:auto;height:50px;margin:0 0 14px;border-radius:14px;display:flex;justify-content:center;color:#fff!important;background:var(--brand)}
+  body.comnav .nav .fab{order:-1;width:auto;height:50px;margin:0 0 14px;border-radius:14px;display:flex;justify-content:center;color:#fff!important;background:var(--brand);box-shadow:none}
   body.comnav .nav .fab:hover{background:var(--brand);filter:brightness(1.08)}
   body.comnav .nav .fab svg{width:20px;height:20px}
   body.comnav .fab-l{display:inline;font-size:15px}
   body.comnav .nav .badge{position:static;margin-left:auto}
-  body.larga .top-in,body.larga .banner,body.larga .ctx{max-width:1140px}
-  main.larga{max-width:1140px;column-count:2;column-gap:16px}
-  main.larga>*{break-inside:avoid}
-  main.larga>.hub-hello,main.larga>.hero,main.larga>.sec-t{column-span:all}
+  main.larga{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;grid-auto-flow:row dense;align-items:stretch}
+  main.larga>*{grid-column:1/-1;margin:0}
+  main.larga>.hz{grid-column:auto;display:flex;flex-direction:column}
+  main.larga>.hz>*{flex:1;margin:0}
+  main.larga>.hz>.dicas{flex:none}
+  main.larga>.hz-dic{grid-column:1/-1}
+  main.larga>.hz-dic .dicas{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:10px}
+  main.larga>.hz-dic .dica{margin:0}
+  main.larga>.hz-res{order:1}main.larga>.hz-pag{order:2}main.larga>.hz-com{order:3}main.larga>.hz-ros{order:4}
+  main.larga>.hz-seis{order:5}main.larga>.hz-car{order:6}
+  main.larga .chart svg{max-height:260px}
+  main.larga>.hz-dic{order:0}main.larga>.hub-hello,main.larga>.hero,main.larga>.sec-t{order:-1}
   .ov{align-items:center}
   .sheet{border-radius:24px;max-height:88vh;max-width:560px;padding-bottom:22px}
   .toast{bottom:28px}
   .hero-contas{flex-wrap:wrap;overflow:visible}
+}
+@media(min-width:1450px){
+  main.larga{grid-template-columns:repeat(3,minmax(0,1fr))}
+  main.larga>.hz-res{order:1}main.larga>.hz-pag{order:2}main.larga>.hz-ros{order:3}
+  main.larga>.hz-com{order:4}main.larga>.hz-seis{order:5}main.larga>.hz-car{order:6}
 }
 </style>
 </head>
@@ -449,6 +475,7 @@ let api=null,unsubs=[],pendingNome="";
 const readOnly=()=>S.me&&S.viewUid!==S.me.uid;
 const perfilAtivo=()=>S.viewPerfil||S.perfil||{};
 function catsDe(tipo){
+  const pa=perfilAtivo();if(pa.catV2&&pa.categorias)return pa.categorias[tipo]||[];
   if(S.catGlobal){const g=S.catGlobal[tipo]||[],ex=((perfilAtivo().catExtras||{})[tipo]||[]).filter(e=>!g.some(x=>x.nome===e.nome));return[...g,...ex]}
   return(perfilAtivo().categorias||CAT_PADRAO)[tipo]||[];
 }
@@ -456,7 +483,8 @@ const contas=()=>perfilAtivo().contas||CONTAS_PADRAO;
 const cartoes=()=>perfilAtivo().cartoes||[];
 const contaDe=id=>contas().find(c=>c.id===id);
 const cartaoDe=id=>cartoes().find(c=>c.id===id);
-function emojiDe(nome,tipo){if(nome==="Cartão")return"💳";const c=[...catsDe("saida"),...catsDe("entrada")].find(c=>c.nome===nome);return c?c.emoji:(tipo==="entrada"?"💰":"📦")}
+function catsCasa(c){return c&&c.categorias&&c.categorias.length?c.categorias:((S.catGlobal||CAT_PADRAO).saida||[])}
+function emojiDe(nome,tipo){if(nome==="Cartão")return"💳";const ca=S.ctx!=="eu"&&typeof casaAtual==="function"?casaAtual():null;const c=[...(ca?catsCasa(ca):[]),...catsDe("saida"),...catsDe("entrada")].find(c=>c.nome===nome);return c?c.emoji:(tipo==="entrada"?"💰":"📦")}
 function origemNome(l){
   if(l.virtual&&l.casaNome)return"🏠 "+l.casaNome;
   if(l.cartaoId){const c=cartaoDe(l.cartaoId);return"💳 "+(c?c.nome:"Cartão")}
@@ -571,7 +599,7 @@ function render(){
   if(!readOnly()&&!hub&&S.casas.length)h+=vCtx();
   const v=emCasa?({inicio:vCasaInicio,lista:vCasaLista,pagar:vCasaPagar,mais:vCasaAcerto}[S.tab]||vCasaInicio):({inicio:()=>vInicio("home"),lista:vLista,contas:vContas,menu:vMenu,pagar:()=>vSubM("pagar")+vPagar(),categorias:()=>vSubM("categorias")+vCategorias(),relatorios:()=>vSubM("relatorios")+vInicio("rel"),familia:vFamilia,mais:()=>vSubM("mais")+vMais()}[S.tab]||(()=>vInicio("home")));
   const larga=!hub&&S.tab==="inicio";
-  document.body.classList.toggle("comnav",!hub);document.body.classList.toggle("larga",larga);
+  document.body.classList.toggle("comnav",!hub);
   h+=`<main class="${larga?"larga":""}">${hub||S.carregado?v():'<div class="load">Carregando…</div>'}</main>`;
   if(!hub)h+=emCasa?vNavCasa():vNav();
   app.innerHTML=h;
@@ -688,6 +716,7 @@ function vCartaoDet(c){
   h+=`<div class="abas fat-abas">${refs.map(r=>`<button data-act="fatref" data-v="${r}" aria-pressed="${r===ref}">${MES3[+r.slice(5)-1]}${r.slice(0,4)!==mesAtual().slice(0,4)?"/"+r.slice(2,4):""}${r===atual?" •":""}</button>`).join("")}</div>`;
   h+=`<section class="card resumo pagar"><div class="lbl">Fatura de ${mesNome(ref)}</div><div class="big num">${brl(f.total)}</div><div class="meter-txt">${st}${f.pagoV>0&&f.resta>0.009?" · já pago "+brl(f.pagoV)+" · falta "+brl(f.resta):""}</div>
     ${!ro&&f.resta>0.009&&hoje()>=fe?`<div class="row-btns"><button class="btn sm hero-btn" data-act="pagar" data-k="fatura" data-id="${esc(c.id)}" data-ref="${ref}">Paguei esta fatura</button></div>`:""}</section>`;
+  h+=vFatBarras(c,refs,ref);
   if(f.itens.length)h+=`<div class="sec-t">Compras (${f.itens.length})</div><div class="itens">${f.itens.slice().sort((a,b)=>b.data.localeCompare(a.data)).map(l=>`<button class="item" ${l.tipo==="casamov"?'style="cursor:default"':`data-act="editar" data-id="${esc(l.id)}"`}><span class="ic" style="background:${corCat(l.categoria||"")}1f">${l.tipo==="casamov"?"🏠":emojiDe(l.categoria,"saida")}</span><span style="min-width:0"><div class="t">${esc(l.descricao||l.categoria)}${l.parcela?`<span class="tag">${l.parcela.n}/${l.parcela.total}</span>`:""}</div><div class="s">${fmtDia(l.data)} · ${esc(l.tipo==="casamov"?"Casa":catLabel(l))}</div></span><span class="v num out">${brl(l.valor)}</span></button>`).join("")}</div>`;
   else h+=`<div class="card"><p class="muted" style="margin:0">Nenhuma compra nesta fatura.</p></div>`;
   if(f.pagos.length)h+=`<div class="sec-t">Pagamentos</div><div class="itens">${f.pagos.map(l=>`<button class="item" data-act="editar" data-id="${esc(l.id)}"><span class="ic" style="background:var(--in-soft)">✓</span><span><div class="t">Pago em ${fmtDia(l.data)}</div><div class="s">${esc(origemNome(l)||"")}</div></span><span class="v num in">${brl(l.valor)}</span></button>`).join("")}</div>`;
@@ -711,7 +740,7 @@ function vMenu(){
 const PALAVRAS_MIN=new Set(["de","da","do","das","dos","e","em","no","na","com","para","a","o"]);
 function nomeBonito(n){const t=String(n).toLowerCase().replace(/\s+/g," ").trim().split(" ").map((w,i)=>i&&PALAVRAS_MIN.has(w)?w:w.charAt(0).toUpperCase()+w.slice(1)).join(" ");return t.replace(/\(([a-zà-ú])/g,(m,c)=>"("+c.toUpperCase())}
 const ehMaiusculo=n=>/[A-ZÀ-Ú]{3}/.test(n)&&n===n.toUpperCase();
-function minhasCats(tipo){const P=S.perfil;if(S.catGlobal){P.catExtras=P.catExtras||{saida:[],entrada:[]};return P.catExtras[tipo]=P.catExtras[tipo]||[]}P.categorias=P.categorias||structuredClone(CAT_PADRAO);return P.categorias[tipo]}
+function minhasCats(tipo){const P=S.perfil;P.categorias=P.categorias||structuredClone(CAT_PADRAO);return P.categorias[tipo]=P.categorias[tipo]||[]}
 function catLinha(c,tipo,propria,ro){
   const subs=subsDe(c.nome),ab=S.catAberta===tipo+":"+c.nome,k=tipo+":"+c.nome;
   let h=`<div class="cg-item${ab?" aberto":""}"><button class="cg-row" data-act="catabre" data-k="${esc(k)}" aria-expanded="${ab}"><span class="cg-em">${c.emoji||"🏷️"}</span><span class="cg-nm">${esc(c.nome)}</span><span class="cg-n">${subs.length?subs.length+" subcategoria"+(subs.length>1?"s":""):""}</span>${ICON.down}</button>`;
@@ -724,14 +753,10 @@ function catLinha(c,tipo,propria,ro){
   return h+`</div>`;
 }
 function catGestao(tipo){
-  const ro=readOnly(),g=S.catGlobal?(S.catGlobal[tipo]||[]):null;
-  const proprias=g?(((perfilAtivo().catExtras||{})[tipo]||[]).filter(e=>!g.some(x=>x.nome===e.nome))):catsDe(tipo);
-  const caps=!ro&&proprias.some(c=>ehMaiusculo(c.nome));
-  let h=`<section class="card"><h2>Gerenciar categorias de ${tipo==="saida"?"despesa":"receita"}</h2><p class="muted small" style="margin:-6px 0 8px">Toque numa categoria para ver e criar subcategorias.</p>`;
-  if(g&&g.length)h+=`<div class="cg-t">Da família</div><div class="cg-lista">${g.map(c=>catLinha(c,tipo,false,ro)).join("")}</div>`;
-  h+=`<div class="cg-t">${g?"Só minhas":"Suas categorias"}</div>`;
+  const ro=readOnly(),cs=catsDe(tipo),caps=!ro&&cs.some(c=>ehMaiusculo(c.nome));
+  let h=`<section class="card"><h2>Suas categorias de ${tipo==="saida"?"despesa":"receita"}<small class="muted" style="font-family:var(--body);font-size:13px">${cs.length}</small></h2><p class="muted small" style="margin:-6px 0 10px">Toque numa categoria para ver e criar subcategorias, mudar o nome e o emoji ou excluir. O que você muda aqui vale só para você.</p>`;
   if(caps)h+=`<button class="btn sec sm full" style="margin-bottom:8px" data-act="arrumacaps" data-tipo="${tipo}">Aa  Arrumar nomes em MAIÚSCULAS</button>`;
-  h+=proprias.length?`<div class="cg-lista">${proprias.map(c=>catLinha(c,tipo,true,ro)).join("")}</div>`:`<p class="muted small" style="margin:0 2px 6px">Nenhuma ainda.</p>`;
+  h+=cs.length?`<div class="cg-lista">${cs.map(c=>catLinha(c,tipo,true,ro)).join("")}</div>`:`<p class="muted small" style="margin:0 2px 6px">Nenhuma ainda.</p>`;
   if(!ro)h+=`<div class="add-cat"><input id="ne-${tipo}" placeholder="😀" maxlength="4" aria-label="Emoji"><input id="nn-${tipo}" placeholder="Nova categoria" maxlength="24" aria-label="Nome da categoria"><button class="btn" data-act="addcat" data-tipo="${tipo}">+ Criar</button></div>`;
   return h+`</section>`;
 }
@@ -787,6 +812,7 @@ function vNav(){
   </div></nav>`;
 }
 
+const hz=(k,x)=>x?`<div class="hz hz-${k}">${x}</div>`:"";
 function vInicio(mode){
   mode=mode||"home";const home=mode==="home",rel=mode==="rel";
   if(home)S.mes=mesAtual();
@@ -802,13 +828,14 @@ function vInicio(mode){
   const faltaContas=r2(soma(pend.filter(x=>x.k!=="fatura"),x=>x.resta));
 
   let h=home?vHero():vMes();
-  h+=`<section class="card resumo">
+  const rsm=`<section class="card resumo">
     <div class="lbl">${t.sobra>=0?"Sobrou":"Faltou"} ${cur?"até agora":"no mês"}</div>
     <div class="big num ${t.sobra<0?"neg":""}">${brl(Math.abs(t.sobra))}</div>
     <div class="row"><div><span class="lbl">⬆ Entrou</span><b class="num">${brl(t.e)}</b></div><div><span class="lbl">⬇ Saiu</span><b class="num">${brl(t.s)}</b></div></div>
     ${pct!==null?`<div class="meter ${pct>100?"over":""}"><i style="width:${Math.min(pct,100)}%"></i></div><div class="meter-txt">${pct>100?`Gastou ${pct}% do que entrou`:`Já foi ${pct}% do que entrou`}</div>`:""}
     ${faltaContas>0?`<div class="falta">Ainda faltam <b class="nw">${brl0(faltaContas)}</b> em contas a pagar → deve ${t.sobra-faltaContas<0?"faltar":"sobrar"} <b class="nw">${brl0(Math.abs(t.sobra-faltaContas))}</b></div>`:""}
   </section>`;
+  h+=home?hz("res",rsm):rsm;
 
   const dicas=[];
   if(!ro&&cur&&!cartoes().length&&contas().length<=1&&!lsGet("dica-contas"))dicas.push(["info","🏦",`Cadastre seu banco e seu cartão de crédito para saber de onde sai o dinheiro e quanto vem na fatura.<div class="acts"><button class="link" data-act="ircontas">Cadastrar</button><button class="link" style="color:var(--muted)" data-act="dispensar" data-k="dica-contas">Agora não</button></div>`]);
@@ -820,14 +847,15 @@ function vInicio(mode){
   if(maior&&!cur)dicas.push(["","🔺",`<b>${esc(maior[0])}</b> subiu ${brl0(maior[1])} em relação a ${mesCurto(ant)}.`]);
   if(t.e>0&&t.sobra>=t.e*.2&&!cur)dicas.push(["good","🌱",`Guardou ${Math.round(t.sobra/t.e*100)}% do que entrou. Mandou bem!`]);
   if(!ro&&cur)for(const c of S.casas){const me=meuEmail();for(const f of frasesAcerto(c)){if(f.de===me)dicas.unshift(["info","🏠",`<b>${esc(c.nome)}</b>: você deve ${brl(f.v)} para ${esc(nomeM(c,f.para))}.<div class="acts"><button class="link" data-act="ctx" data-v="${esc(c.id)}">Abrir a casa</button></div>`]);else if(f.para===me)dicas.unshift(["info","🏠",`<b>${esc(c.nome)}</b>: ${esc(nomeM(c,f.de))} te deve ${brl(f.v)}.<div class="acts"><button class="link" data-act="ctx" data-v="${esc(c.id)}">Abrir a casa</button></div>`])}}
-  if(dicas.length&&home)h+=`<div class="dicas">${dicas.slice(0,3).map(([k,i,txt])=>`<div class="dica ${k}"><i>${i}</i><div>${txt}</div></div>`).join("")}</div>`;
+  if(dicas.length&&home)h+=hz("dic",`<div class="dicas">${dicas.slice(0,2).map(([k,i,txt])=>`<div class="dica ${k}"><i>${i}</i><div>${txt}</div></div>`).join("")}</div>`);
 
   if(cur&&home){
     const lista=pend.slice(0,4);
-    if(pend.length)h+=`<section class="card" style="padding:16px 4px 6px"><h2 style="padding:0 14px">A pagar <button class="link" data-tab="pagar">Ver tudo</button></h2><div>${lista.map(x=>linhaPg(x)).join("")}</div>
-      ${pend.length>4?`<p class="muted small" style="margin:4px 14px 10px">+ ${pend.length-4} conta${pend.length-4>1?"s":""}</p>`:""}</section>`;
-    else if(S.fixas.length||S.pagar.length||cartoes().length)h+=`<div class="dicas"><div class="dica good"><i>✅</i><div>Todas as contas deste mês estão pagas.</div></div></div>`;
-    h+=vCartoesResumo()+vComprometido();
+    if(pend.length)h+=hz("pag",`<section class="card" style="padding:16px 4px 6px"><h2 style="padding:0 14px">A pagar <button class="link" data-tab="pagar">Ver tudo</button></h2><div>${lista.map(x=>linhaPg(x)).join("")}</div>
+      ${pend.length>4?`<p class="muted small" style="margin:4px 14px 10px">+ ${pend.length-4} conta${pend.length-4>1?"s":""}</p>`:""}</section>`);
+    else if(S.fixas.length||S.pagar.length||cartoes().length)h+=hz("pag",`<div class="dicas"><div class="dica good"><i>✅</i><div>Todas as contas deste mês estão pagas.</div></div></div>`);
+    h+=hz("com",vComprometido())+hz("ros",vRosca(ls,t))+hz("seis",vGrafico())+hz("car",vCartoesResumo());
+    return h;
   }
 
   if(cats.length){
@@ -852,7 +880,7 @@ function vInicio(mode){
   if(tg.size)h+=`<section class="card"><h2>Por tag</h2><div class="contas-l">${[...tg].sort((a,b)=>(b[1].s+b[1].e)-(a[1].s+a[1].e)).map(([t,o])=>`<button class="cl" data-act="vertag" data-v="${esc(t)}"><span class="ic" style="background:var(--blue-soft);color:var(--blue);font-weight:800">#</span><span><b>${esc(t)}</b><span class="s">${[o.s?"saiu "+brl0(o.s):"",o.e?"entrou "+brl0(o.e):""].filter(Boolean).join(" · ")}</span></span>${ICON.right}</button>`).join("")}</div><p class="faint small" style="margin:8px 0 0">Inclui lançamentos marcados como fora dos totais.</p></section>`;
   const ent=porCat(ls,"entrada");
   if(ent.length)h+=`<section class="card"><h2>De onde veio</h2><div class="cats">${ent.map(([c,v])=>`<div class="cat" style="cursor:default"><span class="ic" style="background:var(--in-soft)">${emojiDe(c,"entrada")}</span><span class="nm"><span>${esc(c)}</span></span><span class="vl num" style="color:var(--in)">${brl(v)}</span><span class="bar"><i style="width:${Math.max(v/t.e*100,2)}%;background:var(--in)"></i></span></div>`).join("")}</div></section>`;
-  h+=vGrafico()+vEvolucao();
+  h+=vRitmo()+vGrafico()+vCatTempo()+vSaldoEvo();
   return h;
 }
 
@@ -877,8 +905,71 @@ function vGrafico(){
     bars+=`<rect x="${x-bw-1}" y="${base-he}" width="${bw}" height="${he}" rx="4" fill="var(--in)" opacity="${cur?1:.55}"/><rect x="${x+1}" y="${base-hs}" width="${bw}" height="${hs}" rx="4" fill="var(--out)" opacity="${cur?1:.55}"/>
     <text x="${x}" y="${base+15}" text-anchor="middle" font-size="11" font-weight="${cur?800:600}" fill="${cur?"var(--ink)":"var(--muted)"}">${MES3[+d.m.slice(5)-1]}</text>
     <text x="${x}" y="${base+29}" text-anchor="middle" font-size="9.5" font-weight="700" fill="${d.sobra<0?"var(--out)":"var(--in)"}">${d.e||d.s?(d.sobra<0?"−":"+")+Math.round(Math.abs(d.sobra)/100)/10+"k":""}</text>`});
-  return `<section class="card chart"><h2>Últimos 6 meses</h2><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Entradas e saídas dos últimos 6 meses"><line x1="0" x2="${W}" y1="${base}" y2="${base}" stroke="var(--line)"/>${bars}</svg>
+  return `<section class="card chart"><h2>Entrou × saiu nos últimos 6 meses</h2><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Entradas e saídas dos últimos 6 meses"><line x1="0" x2="${W}" y1="${base}" y2="${base}" stroke="var(--line)"/>${bars}</svg>
     <div class="legend"><span><i style="background:var(--in)"></i>Entrou</span><span><i style="background:var(--out)"></i>Saiu</span><span class="faint">embaixo: sobra (mil R$)</span></div></section>`;
+}
+
+
+/* ============ gráficos ============ */
+function vRosca(ls,t){
+  const cats=porCat(ls);if(!cats.length||!t.s)return `<section class="card"><h2>Para onde foi o dinheiro</h2><p class="muted" style="margin:0">Nenhum gasto lançado em ${mesCurto(S.mes)}.</p></section>`;
+  const top=cats.slice(0,5),resto=r2(soma(cats.slice(5),x=>x[1]));if(resto>0)top.push(["Outras",resto]);
+  const R=62,C=2*Math.PI*R;let off=0,arcs="";
+  for(const[c,v]of top){const f=v/t.s,len=f*C,cor=c==="Outras"?"#B9B3A6":corCat(c);
+    arcs+=`<circle r="${R}" cx="80" cy="80" fill="none" stroke="${cor}" stroke-width="26" stroke-dasharray="${Math.max(len-1.5,0.1)} ${C}" stroke-dashoffset="${-off}" transform="rotate(-90 80 80)" ${c!=="Outras"?`data-act="vercat" data-cat="${esc(c)}" style="cursor:pointer"`:""}><title>${esc(c)} ${brl(v)}</title></circle>`;off+=len}
+  return `<section class="card"><h2>Para onde foi o dinheiro<button class="link" data-tab="relatorios">Ver mais</button></h2><div class="rosca">
+    <svg viewBox="0 0 160 160" role="img" aria-label="Gastos do mês por categoria">${arcs}<text x="80" y="76" text-anchor="middle" font-size="10.5" font-weight="700" fill="var(--muted)">gastos</text><text x="80" y="93" text-anchor="middle" font-size="15" font-weight="800" fill="var(--ink)">${brl0(t.s)}</text></svg>
+    <div class="rosca-leg">${top.map(([c,v])=>`<button ${c!=="Outras"?`data-act="vercat" data-cat="${esc(c)}"`:'style="cursor:default"'}><i style="background:${c==="Outras"?"#B9B3A6":corCat(c)}"></i><span>${c==="Outras"?"Outras":emojiDe(c,"saida")+" "+esc(c)}</span><b class="num">${Math.round(v/t.s*100)}%</b></button>`).join("")}</div></div></section>`;
+}
+function vRitmo(){
+  const m=S.mes,ant=mesAdd(m,-1),cur=m===mesAtual(),dm=diasNoMes(m),hd=cur?new Date().getDate():dm;
+  const acum=(mm,ate)=>{const a=new Array(32).fill(0);for(const l of doMes(mm))if(l.tipo==="saida"&&!l.ignorar){const d=+l.data.slice(8);if(d<=31)a[d]+=l.valor}let s=0;const r=[];for(let d=1;d<=ate;d++){s+=a[d];r.push(s)}return r};
+  const A=acum(m,hd),B=acum(ant,diasNoMes(ant));if(!A[A.length-1]&&!B[B.length-1])return"";
+  const W=340,H=170,base=140,top=14,max=Math.max(...A,...B,1),X=d=>(d-1)/30*(W-10)+4,Y=v=>base-v/max*(base-top);
+  const path=a=>a.map((v,i)=>(i?"L":"M")+X(i+1).toFixed(1)+" "+Y(v).toFixed(1)).join("");
+  const hojeAnt=B[Math.min(hd,B.length)-1]||0,agora=A[A.length-1]||0,dif=agora-hojeAnt;
+  const frase=cur?`Até o dia ${hd} saíram <b>${brl0(agora)}</b>. No mesmo dia de ${mesCurto(ant)} eram ${brl0(hojeAnt)} (${dif>=0?"+":"−"}${brl0(Math.abs(dif))}).`:`Em ${mesCurto(m)} saíram ${brl0(agora)}; em ${mesCurto(ant)}, ${brl0(B[B.length-1]||0)}.`;
+  return `<section class="card chart"><h2>Ritmo de gastos no mês</h2><p class="muted" style="margin:-4px 0 10px;font-size:14px">${frase}</p>
+    <svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Gastos acumulados por dia"><line x1="0" x2="${W}" y1="${base}" y2="${base}" stroke="var(--line)"/>
+    <path d="${path(B)}" fill="none" stroke="var(--faint)" stroke-width="2" stroke-dasharray="4 4"/><path d="${path(A)}" fill="none" stroke="var(--out)" stroke-width="3" stroke-linejoin="round"/>
+    ${[1,10,20,30].map(d=>`<text x="${X(d)}" y="${base+15}" text-anchor="${d===1?"start":d===30?"end":"middle"}" font-size="10.5" fill="var(--muted)" font-weight="700">dia ${d}</text>`).join("")}</svg>
+    <div class="legend"><span><i style="background:var(--out)"></i>${mesCurto(m)}</span><span><i style="background:var(--faint)"></i>${mesCurto(ant)}</span></div></section>`;
+}
+function efeitoConta(c,l){
+  if(l.tipo==="casamov")return l.contaId===c.id?l.sinal*l.valor:0;
+  if(l.tipo==="transf")return(l.contaDestId===c.id?l.valor:0)-(l.contaId===c.id?l.valor:0);
+  if(l.contaId!==c.id)return 0;return l.tipo==="entrada"?l.valor:-l.valor;
+}
+function vSaldoEvo(){
+  const cs=contas().filter(c=>c.baseEm!=null);if(!cs.length)return"";
+  const agora=soma(cs,c=>saldoConta(c)),todos=lancAll().filter(l=>l.data<=hoje());
+  const ms=[];for(let i=5;i>=0;i--)ms.push(mesAdd(mesAtual(),-i));
+  const pts=ms.map(m=>{const fim=m===mesAtual()?hoje():m+"-"+String(diasNoMes(m)).padStart(2,"0");let v=agora;for(const l of todos)if(l.data>fim)for(const c of cs)v-=efeitoConta(c,l);return{m,v:r2(v)}});
+  const W=340,H=170,base=138,top=22,mn=Math.min(0,...pts.map(p=>p.v)),mx=Math.max(...pts.map(p=>p.v),1),X=i=>i*(W-40)/5+20,Y=v=>base-(v-mn)/(mx-mn||1)*(base-top);
+  const d=pts.map((p,i)=>(i?"L":"M")+X(i)+" "+Y(p.v).toFixed(1)).join("");
+  return `<section class="card chart"><h2>Saldo nas contas</h2><p class="muted" style="margin:-4px 0 10px;font-size:14px">Como o dinheiro nas contas mudou no fim de cada mês.</p>
+    <svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Evolução do saldo"><line x1="0" x2="${W}" y1="${base}" y2="${base}" stroke="var(--line)"/>${mn<0?`<line x1="0" x2="${W}" y1="${Y(0)}" y2="${Y(0)}" stroke="var(--faint)" stroke-dasharray="3 3"/>`:""}
+    <path d="${d}" fill="none" stroke="var(--brand)" stroke-width="3" stroke-linejoin="round"/>${pts.map((p,i)=>`<circle cx="${X(i)}" cy="${Y(p.v)}" r="4" fill="var(--brand)"/><text x="${X(i)}" y="${Y(p.v)-9}" text-anchor="middle" font-size="9.5" font-weight="800" fill="${p.v<0?"var(--out)":"var(--ink)"}">${(p.v<0?"−":"")+Math.round(Math.abs(p.v)/100)/10+"k"}</text><text x="${X(i)}" y="${base+15}" text-anchor="middle" font-size="11" font-weight="700" fill="var(--muted)">${MES3[+p.m.slice(5)-1]}</text>`).join("")}</svg>
+    <p class="faint small" style="margin:6px 0 0">Calculado a partir do saldo de hoje e dos lançamentos registrados.</p></section>`;
+}
+function vCatTempo(){
+  const ms=[];for(let i=5;i>=0;i--)ms.push(mesAdd(S.mes,-i));
+  const tot=new Map();for(const m of ms)for(const[c,v]of porCat(doMes(m)))tot.set(c,(tot.get(c)||0)+v);
+  const ordem=[...tot].sort((a,b)=>b[1]-a[1]).map(x=>x[0]);if(!ordem.length)return"";
+  const cat=ordem.includes(S.relCat)?S.relCat:ordem[0],cor=corCat(cat);
+  const vs=ms.map(m=>{const x=porCat(doMes(m)).find(y=>y[0]===cat);return x?x[1]:0}),max=Math.max(...vs,1),med=soma(vs.map(v=>({valor:v})))/6;
+  const W=340,H=170,base=138,top=18,gw=W/6,bw=30;
+  const bars=vs.map((v,i)=>{const x=i*gw+gw/2,h=v/max*(base-top),cur=ms[i]===S.mes;return `<rect x="${x-bw/2}" y="${base-h}" width="${bw}" height="${h}" rx="5" fill="${cor}" opacity="${cur?1:.6}"/><text x="${x}" y="${base-h-5}" text-anchor="middle" font-size="10" font-weight="800" fill="var(--ink)">${v?brl0(v).replace("R$ ",""):""}</text><text x="${x}" y="${base+15}" text-anchor="middle" font-size="11" font-weight="${cur?800:600}" fill="${cur?"var(--ink)":"var(--muted)"}">${MES3[+ms[i].slice(5)-1]}</text>`}).join("");
+  return `<section class="card chart"><h2>Uma categoria mês a mês</h2><select class="sel" data-sel="relcat" style="margin:-2px 0 12px">${ordem.map(c=>`<option value="${esc(c)}" ${c===cat?"selected":""}>${emojiDe(c,"saida")}  ${esc(c)}</option>`).join("")}</select>
+    <svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Gastos da categoria nos últimos 6 meses"><line x1="0" x2="${W}" y1="${base}" y2="${base}" stroke="var(--line)"/>${bars}</svg>
+    <p class="muted small" style="margin:6px 0 0">Média dos 6 meses: <b>${brl0(med)}</b> por mês.</p></section>`;
+}
+function vFatBarras(c,refs,ref){
+  const atual=faturaRef(c,hoje()),rs=refs.filter(r=>r>=mesAdd(atual,-5)&&r<=mesAdd(atual,3));if(rs.length<2)return"";
+  const vs=rs.map(r=>fatura(c,r).total),max=Math.max(...vs,1),W=340,H=150,base=118,top=18,gw=W/rs.length,bw=Math.min(28,gw-8);
+  return `<section class="card chart"><h2>Faturas mês a mês</h2><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Total das faturas por mês"><line x1="0" x2="${W}" y1="${base}" y2="${base}" stroke="var(--line)"/>${rs.map((r,i)=>{const x=i*gw+gw/2,h=vs[i]/max*(base-top),sel=r===ref,fut=r>atual;
+    return `<g data-act="fatref" data-v="${r}" style="cursor:pointer"><rect x="${x-gw/2}" y="0" width="${gw}" height="${H}" fill="transparent"/><rect x="${x-bw/2}" y="${base-h}" width="${bw}" height="${h}" rx="5" fill="${fut?"var(--warn)":"var(--brand)"}" opacity="${sel?1:.45}"/><text x="${x}" y="${base-h-5}" text-anchor="middle" font-size="9.5" font-weight="800" fill="var(--ink)">${vs[i]?brl0(vs[i]).replace("R$ ",""):""}</text><text x="${x}" y="${base+15}" text-anchor="middle" font-size="10.5" font-weight="${sel?800:600}" fill="${sel?"var(--ink)":"var(--muted)"}">${MES3[+r.slice(5)-1]}</text></g>`}).join("")}</svg>
+    <div class="legend"><span><i style="background:var(--brand)"></i>Fechadas e atual</span><span><i style="background:var(--warn)"></i>Próximas (parcelas)</span></div></section>`;
 }
 
 function vItens(){
@@ -965,11 +1056,18 @@ function vFamilia(){
   if(v==="familia")return vSub("Contas da família","Veja como cada um está no mês")+vHubFamilia();
   if(v==="acessos")return vSub("Acessos ao app","Quem pode entrar e lançar")+vHubAcessos();
   if(v==="casas"){if(!S.casasAdmin)api.todasCasas().then(l=>{S.casasAdmin=l;render()}).catch(()=>{S.casasAdmin=[];render()});return vSub("Casas","Quem mora junto e divide as contas")+vHubCasas()}
-  if(v==="config")return vSub("Configurações","Categorias usadas pela família")+vHubConfig();
+  if(v==="config")return vSub("Configurações","Categorias iniciais")+vHubConfig();
   return vHubHome();
 }
 function vSub(t,s){return `<div class="subhead"><button class="x" data-act="hub" data-v="home" aria-label="Voltar ao painel">${ICON.left}</button><div><h1>${t}</h1><p>${s}</p></div></div>`}
-function pessoasFam(){return S.familia.filter(p=>p.uid!==S.me.uid)}
+function todasPessoas(){return S.familia.filter(p=>p.uid!==S.me.uid)}
+function pessoasFam(){const a=S.perfil?.acompanhar;const l=todasPessoas();return Array.isArray(a)?l.filter(p=>a.includes(p.uid)):l}
+function shAcomp(){
+  const a=S.perfil?.acompanhar,l=todasPessoas();
+  return shHead("Quem você acompanha")+`<p class="muted small" style="margin:-6px 0 12px">Só as contas marcadas aparecem em “Contas da família”. Isso não muda nada para as pessoas.</p>
+    ${l.map(p=>`<label class="check"><input type="checkbox" data-acomp="${esc(p.uid)}" ${!Array.isArray(a)||a.includes(p.uid)?"checked":""}><span><b>${esc(p.nome)}</b><span class="muted small" style="display:block">${esc(p.email||"")}</span></span></label>`).join("")||'<p class="muted">Ninguém usando o app ainda.</p>'}
+    <div class="acoes"><button class="btn full" data-act="salvaracomp">Salvar</button></div>`;
+}
 function vHubHome(){
   const ps=pessoasFam();
   const lib=(S.acesso||[]).length,emailsUsando=new Set(ps.map(p=>(p.email||"").toLowerCase()));
@@ -983,7 +1081,7 @@ function vHubHome(){
     ${tile("familia",ICON.users,"var(--brand)","Contas da família","Abra a conta de cada pessoa para ver lançamentos, gastos e o que falta pagar.",`${ps.length} ${ps.length===1?"pessoa":"pessoas"}`)}
     ${tile("casas",ICON.home,"#2E5E7E","Casas","Espaço compartilhado de quem mora junto: contas da casa, quem pagou e acerto.",`${S.casas.length?S.casas.length+" sua"+(S.casas.length>1?"s":""):"Criar e acompanhar"}`)}
     ${tile("acessos",ICON.key,"#3B6EA1","Acessos","Libere quem pode usar o app e bloqueie quando precisar.",`${lib} liberado${lib===1?"":"s"}${aguard?` · ${aguard} sem conta ainda`:""}`)}
-    ${tile("config",ICON.gear,"#8A5A1C","Configurações","Categorias de gasto e de entrada usadas por todos.",`${ncat} categorias`)}
+    ${tile("config",ICON.gear,"#8A5A1C","Configurações","Categorias iniciais de quem cria conta nova e das casas novas.",`${ncat} categorias`)}
   </div>
   <button class="menu-item" data-act="sair" style="color:var(--out);justify-content:center;margin-top:10px">${api.mode==="demo"?"Recomeçar demonstração":"Sair da conta"}</button>`;
 }
@@ -996,10 +1094,11 @@ function vHubFamilia(){
       <span><b>${esc(p.nome)}</b><span class="s">${t?`Entrou <span class="nw">${brl0(t.e)}</span> · Saiu <span class="nw">${brl0(t.s)}</span>`:"…"}</span></span>
       <span class="sb num" style="color:${t&&t.e-t.s<0?"var(--out)":"var(--in)"}">${t?brl0(Math.abs(t.e-t.s)):""}<small>${t?(t.e-t.s<0?"faltou":"sobrou"):""}</small></span></button>`}
   if(ps.length)h+=`<p class="faint small" style="text-align:center;margin:6px 0 0">Você só visualiza. Quem lança é cada pessoa.</p>`;
+  if(todasPessoas().length&&!readOnly())h+=`<div style="text-align:center;margin-top:10px"><button class="link" data-act="acomp">Escolher quem acompanhar (${ps.length} de ${todasPessoas().length})</button></div>`;
   return h;
 }
 function vHubAcessos(){
-  const ps=pessoasFam(),porEmail=new Map(ps.map(p=>[(p.email||"").toLowerCase(),p]));
+  const ps=todasPessoas(),porEmail=new Map(ps.map(p=>[(p.email||"").toLowerCase(),p]));
   const lista=S.acesso||[];
   let h=`<section class="card"><h2>Liberar uma pessoa</h2><div class="add-cat" style="grid-template-columns:1fr auto;margin-top:0"><input id="novoacesso" type="email" placeholder="e-mail da pessoa" autocomplete="off" aria-label="E-mail para liberar"><button class="btn" data-act="addacesso">Liberar</button></div>
     <p class="faint small" style="margin:8px 0 0">Depois de liberar, mande o link do app. A pessoa toca em “Criar conta” usando esse mesmo e-mail.</p></section>`;
@@ -1016,7 +1115,7 @@ function vHubConfig(){
   return ["saida","entrada"].map(t=>`<section class="card"><h2>${t==="saida"?"Categorias de gasto":"Categorias de entrada"}<small class="muted" style="font-family:var(--body);font-size:13px">${G[t].length}</small></h2>
     <div class="lista-cat">${G[t].map((c,i)=>`<span class="lc"><button style="all:unset;cursor:pointer" data-act="editcatg" data-tipo="${t}" data-i="${i}">${c.emoji} ${esc(c.nome)}</button><button data-act="delcatg" data-tipo="${t}" data-i="${i}" aria-label="Tirar ${esc(c.nome)}">${ICON.x}</button></span>`).join("")}</div>
     <div class="add-cat"><input id="neg-${t}" placeholder="😀" maxlength="4" aria-label="Emoji"><input id="nng-${t}" placeholder="Nova categoria" maxlength="24" aria-label="Nome da categoria"><button class="btn" data-act="addcatg" data-tipo="${t}">Criar</button></div></section>`).join("")+
-    `<p class="faint small" style="margin:0 2px">Toque numa categoria para trocar o nome, o emoji ou a ordem. Valem para toda a família; cada pessoa ainda pode criar categorias extras só para ela.</p>`;
+    `<p class="faint small" style="margin:0 2px">Toque numa categoria para trocar o nome, o emoji ou a ordem. Quem criar conta nova (e cada casa nova) começa com estas. Depois cada pessoa muda as dela à vontade; mudar aqui não altera quem já usa o app.</p>`;
 }
 let famCarregando=null;
 async function carregarFamilia(){
@@ -1065,14 +1164,16 @@ function vLogin(){
 const shHead=t=>`<h2>${t}<button class="x" data-act="fechar" aria-label="Fechar">${ICON.x}</button></h2>`;
 const moneyIn=(campo,cls,lbl)=>`<input class="valor num ${cls||""}" data-money="${campo}" inputmode="numeric" value="${brl((S.sh[campo]||0)/100)}" aria-label="${lbl||"Valor"}">`;
 const chipsSel=(campo,ops,cur,toggle)=>`<div class="chips wrap">${ops.map(([v,l])=>`<button class="chip" data-act="set" data-k="${campo}" data-v="${esc(v)}" ${toggle?'data-toggle="1"':""} aria-pressed="${String(cur)===String(v)}">${l}</button>`).join("")}</div>`;
-const gridCat=(tipo,cur)=>{const cs=[...catsDe(tipo)];if(cur&&!cs.some(c=>c.nome===cur))cs.push({nome:cur,emoji:emojiDe(cur,tipo)});
-  return `<div class="grid-cat">${cs.map(c=>`<button class="gc" data-act="set" data-k="categoria" data-v="${esc(c.nome)}" aria-pressed="${cur===c.nome}"><i>${c.emoji}</i>${esc(c.nome)}</button>`).join("")}</div>`};
+const gridCat=(tipo,cur,lista)=>{const casa=!!lista,cs=[...(lista||catsDe(tipo))];if(cur&&!cs.some(c=>c.nome===cur))cs.push({nome:cur,emoji:emojiDe(cur,tipo)});
+  const F=S.sh||{};
+  return `<select class="sel" data-sel="categoria" aria-label="Categoria"><option value="">Escolha a categoria…</option>${cs.map(c=>`<option value="${esc(c.nome)}" ${cur===c.nome?"selected":""}>${c.emoji||"🏷️"}  ${esc(c.nome)}</option>`).join("")}<option value="__nova">＋ Nova categoria${casa?" da casa":""}…</option></select>
+  ${F.novaCatAberta?`<div class="add-cat"><input id="ncat-e" placeholder="😀" maxlength="4" aria-label="Emoji"><input id="ncat-n" placeholder="Nome da nova categoria" maxlength="24" autocomplete="off"><button class="btn" data-act="addcatl" data-tipo="${tipo}" data-casa="${casa?1:""}">Criar</button></div>`:""}`};
 const origensOps=(comCartao)=>[...contas().map(c=>["c:"+c.id,c.emoji+" "+esc(c.nome)]),...(comCartao?cartoes().map(c=>["k:"+c.id,"💳 "+esc(c.nome)]):[])];
 
 function abrirSheet(sh){if(readOnly()&&!["fatinfo","pago"].includes(sh.kind))return;S.sh=sh;sheetRender(true)}
 function fecharSheet(){document.querySelector(".ov")?.remove();S.sh=null}
 function sheetRender(primeira){
-  const R={cmenu:shCMenu,cgasto:shCasaForm,cconta:shCasaForm,cdep:shCasaForm,cacerto:shCasaForm,cpagar:shCasaForm,citem:shCItem,cajustes:shCAjustes,imp:shImport,subs:shSubs,catminha:shCatMinha,catg:shCatg,menu:shMenu,lanc:shLanc,pagar:shPagar,pago:shPago,fixa:shFixa,pagaritem:shPagarItem,conta:shConta,cartao:shCartao,fatinfo:shFatura}[S.sh.kind];
+  const R={cmenu:shCMenu,cgasto:shCasaForm,cconta:shCasaForm,cdep:shCasaForm,cacerto:shCasaForm,cpagar:shCasaForm,citem:shCItem,cajustes:shCAjustes,imp:shImport,subs:shSubs,catminha:shCatMinha,acomp:shAcomp,catg:shCatg,menu:shMenu,lanc:shLanc,pagar:shPagar,pago:shPago,fixa:shFixa,pagaritem:shPagarItem,conta:shConta,cartao:shCartao,fatinfo:shFatura}[S.sh.kind];
   let ov=document.querySelector(".ov"),sc=0;
   if(!ov){ov=document.createElement("div");ov.className="ov";ov.dataset.act="fecharov";ov.innerHTML=`<div class="sheet" role="dialog" aria-modal="true"></div>`;document.body.appendChild(ov)}
   const sh=ov.querySelector(".sheet");sc=sh.scrollTop;
@@ -1152,10 +1253,9 @@ function shDetalhes(F){
 }
 function shSub(F){
   if(!F.categoria)return"";
-  const subs=subsDe(F.categoria);
-  if(!subs.length&&!F.novaSubAberta)return `<p class="faint small" style="margin:-4px 0 8px"><button class="link" data-act="novasub">+ Criar subcategoria de ${esc(F.categoria)}</button></p>`;
-  return `<div class="campo"><span>Subcategoria (opcional)</span><div class="chips wrap">${subs.map(x=>`<button class="chip" data-act="set" data-k="sub" data-v="${esc(x)}" data-toggle="1" aria-pressed="${F.sub===x}">${esc(x)}</button>`).join("")}${F.novaSubAberta?"":`<button class="chip" data-act="novasub" style="border-style:dashed">+ Nova</button>`}</div>
-    ${F.novaSubAberta?`<div class="add-cat" style="grid-template-columns:1fr auto;margin-top:4px"><input id="novasub" placeholder="ex.: Energia" maxlength="24" autocomplete="off"><button class="btn" data-act="addsub">Criar</button></div>`:""}</div>`;
+  const subs=subsDe(F.categoria);if(F.sub&&!subs.includes(F.sub))subs.push(F.sub);
+  return `<div class="campo"><span>Subcategoria (opcional)</span><select class="sel" data-sel="sub" aria-label="Subcategoria"><option value="">${subs.length?"Sem subcategoria":"Nenhuma subcategoria ainda"}</option>${subs.map(x=>`<option value="${esc(x)}" ${F.sub===x?"selected":""}>${esc(x)}</option>`).join("")}<option value="__nova">＋ Nova subcategoria de ${esc(F.categoria)}…</option></select>
+    ${F.novaSubAberta?`<div class="add-cat" style="grid-template-columns:1fr auto;margin-top:8px"><input id="novasub" placeholder="ex.: Energia" maxlength="24" autocomplete="off"><button class="btn" data-act="addsub">Criar</button></div>`:""}</div>`;
 }
 function shLanc(){
   if(S.sh.modo==="transf")return shTransf();
@@ -1410,6 +1510,17 @@ document.addEventListener("click",async ev=>{
       S.sh[d.k]=v;if(d.k==="categoria"){S.sh.sub="";S.sh.novaSubAberta=false}if(d.k==="via"&&v==="cartao"&&!String(S.sh.origem).startsWith("k:")&&cartoes().length)S.sh.origem="k:"+cartoes()[0].id;if(d.k==="modo"){S.sh.categoria="";S.sh.origem=d.v==="entrada"?(contas().length===1?"c:"+contas()[0].id:""):S.sh.origem;if(S.sh.origem.startsWith("k:")&&d.v!=="saida")S.sh.origem="";if(d.v!=="conta"&&S.sh.data>hoje())S.sh.data=hoje()}
       sheetRender();break}
     case "lsalvar":salvarLanc(!!d.outro);break;
+    case "addcatl":{const n=($("#ncat-n").value||"").trim().replace(/\s+/g," "),em=($("#ncat-e").value||"").trim()||"🏷️";if(!n)return toast("Escreva o nome da categoria.");
+      if(d.casa){const c=casaAtual();if(!c)return;const l=catsCasa(c);if(l.some(x=>x.nome.toLowerCase()===n.toLowerCase()))return toast("Essa categoria já existe.");
+        try{await api.casaSalvar(c.id,{...c,id:undefined,categorias:[...l,{nome:n,emoji:em}]});c.categorias=[...l,{nome:n,emoji:em}]}catch(x){return toast("Não consegui salvar agora.")}}
+      else{if(catsDe(d.tipo).some(x=>x.nome.toLowerCase()===n.toLowerCase()))return toast("Essa categoria já existe.");minhasCats(d.tipo).push({nome:n,emoji:em});await salvarPerfil()}
+      S.sh.categoria=n;S.sh.sub="";S.sh.novaCatAberta=false;sheetRender();break}
+    case "ccatadd":case "ccatdel":{const c=casaAtual()||(S.casasAdmin||[]).find(x=>x.id===S.sh.id);if(!c)return;let l=[...catsCasa(c)];
+      if(a==="ccatadd"){const n=($("#ncc-n").value||"").trim().replace(/\s+/g," "),em=($("#ncc-e").value||"").trim()||"🏷️";if(!n)return toast("Escreva o nome.");if(l.some(x=>x.nome.toLowerCase()===n.toLowerCase()))return toast("Já existe.");l.push({nome:n,emoji:em})}
+      else{if(!confirmar(el,"Toque de novo no ×"))return;l=l.filter(x=>x.nome!==d.nome)}
+      try{await api.casaSalvar(c.id,{...c,id:undefined,categorias:l});c.categorias=l;sheetRender()}catch(x){toast("Não consegui salvar agora.")}break}
+    case "acomp":abrirSheet({kind:"acomp"});break;
+    case "salvaracomp":{const ids=[...document.querySelectorAll("[data-acomp]")].filter(x=>x.checked).map(x=>x.dataset.acomp);S.perfil.acompanhar=ids;await salvarPerfil();fecharSheet();S.famMes={};toast("Pronto.");render();break}
     case "catabre":S.catAberta=S.catAberta===d.k?null:d.k;render();break;
     case "addsubx":{const n=($("#nsub").value||"").trim();if(!n)return toast("Escreva o nome da subcategoria.");const cat=d.cat;S.perfil.subs=S.perfil.subs||{};const l=S.perfil.subs[cat]=S.perfil.subs[cat]||[];
       if(l.some(x=>x.toLowerCase()===n.toLowerCase()))return toast("Já existe.");l.push(n);await salvarPerfil();render();setTimeout(()=>$("#nsub")?.focus(),0);break}
@@ -1492,9 +1603,8 @@ document.addEventListener("click",async ev=>{
     case "abrir":S.minhaConta=false;await abrirConta(d.uid);S.tab="inicio";render();scrollTo(0,0);break;
     case "voltar":await abrirConta(S.me.uid);S.tab=S.isAdmin?"familia":"inicio";if(S.isAdmin)S.hubView="familia";S.famMes={};render();scrollTo(0,0);break;
     case "salvarnome":{const n=$("#pnome").value.trim();if(!n)return;S.perfil.nome=n;await salvarPerfil();toast("Nome salvo.");render();break}
-    case "addcat":{const t=d.tipo,n=$("#nn-"+t).value.trim(),e=$("#ne-"+t).value.trim()||"🏷️";if(!n)return toast("Escreva o nome da categoria.");
-      if(S.catGlobal){if(catsDe(t).some(c=>c.nome.toLowerCase()===n.toLowerCase()))return toast("Essa categoria já existe.");S.perfil.catExtras=S.perfil.catExtras||{saida:[],entrada:[]};(S.perfil.catExtras[t]??=[]).push({nome:n,emoji:e});await salvarPerfil();render();break}
-      const cs=S.perfil.categorias[t];if(cs.some(c=>c.nome.toLowerCase()===n.toLowerCase()))return toast("Essa categoria já existe.");cs.push({nome:n,emoji:e});await salvarPerfil();render();break}
+    case "addcat":{const t=d.tipo,n=$("#nn-"+t).value.trim().replace(/\s+/g," "),e=$("#ne-"+t).value.trim()||"🏷️";if(!n)return toast("Escreva o nome da categoria.");
+      if(catsDe(t).some(c=>c.nome.toLowerCase()===n.toLowerCase()))return toast("Essa categoria já existe.");minhasCats(t).push({nome:n,emoji:e});await salvarPerfil();render();break}
     case "delextra":{if(!confirmar(el,"Toque de novo no × para remover"))return;const t=d.tipo;S.perfil.catExtras[t]=(S.perfil.catExtras[t]||[]).filter(c=>c.nome!==d.nome);await salvarPerfil();render();break}
     case "addcatg":{const t=d.tipo,n=($("#nng-"+t).value||"").trim(),e=($("#neg-"+t).value||"").trim()||"🏷️";if(!n)return toast("Escreva o nome da categoria.");
       const G=structuredClone(S.catGlobal||CAT_PADRAO);if(G[t].some(c=>c.nome.toLowerCase()===n.toLowerCase()))return toast("Essa categoria já existe.");G[t].push({nome:n,emoji:e});await salvarCatGlobal(G,"Categoria criada para todos.");break}
@@ -1703,8 +1813,7 @@ async function executarImport(){
   try{
     S.perfil.contas=P.contas;S.perfil.cartoes=P.cartoes;S.perfil.subs=P.subs;
     for(const t of["saida","entrada"])for(const nome of P.catsNovas[t]){
-      if(S.catGlobal){S.perfil.catExtras=S.perfil.catExtras||{saida:[],entrada:[]};(S.perfil.catExtras[t]??=[]).push({nome,emoji:"🏷️"})}
-      else{S.perfil.categorias=S.perfil.categorias||structuredClone(CAT_PADRAO);S.perfil.categorias[t].push({nome,emoji:"🏷️"})}}
+      minhasCats(t).push({nome,emoji:"🏷️"})}
     S.perfil.importacoes=[...(S.perfil.importacoes||[]),{id:P.impId,em:Date.now(),arquivo:P.arquivo||"",qtd:P.total}];
     await salvarPerfil();
     await api.setMany(uid,"lancamentos",P.lanc);await api.setMany(uid,"fixas",P.fixas);await api.setMany(uid,"pagar",P.pagar);
@@ -1740,13 +1849,19 @@ function baixarModelo(){
   baixarArquivo("modelo-importacao-meu-bolso.csv",csvDe(L));
 }
 document.addEventListener("change",async e=>{
+  const sl=e.target.dataset&&e.target.dataset.sel;
+  if(sl==="relcat"){S.relCat=e.target.value;render();return}
+  if(sl&&S.sh){const v=e.target.value;
+    if(sl==="categoria"){if(v==="__nova"){S.sh.novaCatAberta=true;sheetRender();setTimeout(()=>$("#ncat-n")?.focus(),0);return}S.sh.categoria=v;S.sh.sub="";S.sh.novaSubAberta=false;S.sh.novaCatAberta=false;sheetRender();return}
+    if(sl==="sub"){if(v==="__nova"){S.sh.novaSubAberta=true;sheetRender();setTimeout(()=>$("#novasub")?.focus(),0);return}S.sh.sub=v;return}
+  }
   if(e.target.id!=="arqimport")return;const f=e.target.files&&e.target.files[0];if(!f)return;
   try{const buf=await f.arrayBuffer();let txt=new TextDecoder("utf-8").decode(buf);if(txt.includes("\ufffd"))txt=new TextDecoder("windows-1252").decode(buf);
     abrirSheet({kind:"imp",plano:planejarImport(txt,f.name)})}catch(x){console.warn(x);toast("Não consegui ler esse arquivo.")}
   e.target.value="";
 });
 async function salvarCatGlobal(G,msg,manterSheet){try{await api.setCategorias(G);S.catGlobal=G;toast(msg);render();if(manterSheet&&S.sh)sheetRender()}catch(e){console.warn(e);toast("Não consegui salvar. Confira as regras do Firebase.")}}
-async function salvarPerfil(){try{await api.savePerfil(S.me.uid,{nome:S.perfil.nome,categorias:S.perfil.categorias,catExtras:S.perfil.catExtras||{saida:[],entrada:[]},subs:S.perfil.subs||{},importacoes:S.perfil.importacoes||[],contas:S.perfil.contas||CONTAS_PADRAO,cartoes:S.perfil.cartoes||[]})}catch(e){toast("Não consegui salvar agora.")}}
+async function salvarPerfil(){try{await api.savePerfil(S.me.uid,{nome:S.perfil.nome,categorias:S.perfil.categorias,catExtras:S.perfil.catExtras||{saida:[],entrada:[]},subs:S.perfil.subs||{},importacoes:S.perfil.importacoes||[],contas:S.perfil.contas||CONTAS_PADRAO,cartoes:S.perfil.cartoes||[],catV2:!!S.perfil.catV2,acompanhar:S.perfil.acompanhar??null})}catch(e){toast("Não consegui salvar agora.")}}
 
 async function abrirConta(uid){
   unsubs.forEach(u=>u&&u());unsubs=[];fecharSheet();
@@ -1773,6 +1888,7 @@ async function aoEntrar(user){
   if(!p.cartoes)p.cartoes=[];
   S.perfil=p;
   try{S.catGlobal=await api.getCategorias()}catch(e){S.catGlobal=null}
+  if(!p.catV2){const c={saida:structuredClone(catsDe("saida")),entrada:structuredClone(catsDe("entrada"))};p.categorias=c;p.catV2=true;try{await salvarPerfil()}catch(e){}}
   await abrirConta(user.uid);render();
   try{iniciarCasas()}catch(e){console.warn(e)}
   // administradora: só ela consegue ler a lista de acesso
@@ -1971,7 +2087,7 @@ function shCasaForm(){
   let h=`<h2><span style="display:flex;align-items:center;gap:8px">${ed||k==="cpagar"?"":`<button class="x" data-act="cnovo" aria-label="Voltar">${ICON.left}</button>`}${k==="cpagar"?"Paguei: "+esc(F.titulo):ed?"Editar":CTIT[k]}</span><button class="x" data-act="fechar" aria-label="Fechar">${ICON.x}</button></h2>`;
   if(k==="cconta"&&!ed)h+=`<div class="campo"><span>Essa conta é…</span>${chipsSel("rec",[["uma","1️⃣ Só uma vez"],["mes","📅 Todo mês"],["parc","🧾 Parcelada"]],F.rec)}</div>`;
   h+=`<div class="valor-lbl">${k==="cconta"?(F.rec==="mes"?"Valor por mês (pode ser aproximado)":F.rec==="parc"?"Valor de cada parcela":"Valor"):k==="cpagar"?"Valor pago":"Valor"}</div>`+moneyIn("cents",k==="cgasto"||k==="cpagar"?"o":"p");
-  if(k==="cgasto"||k==="cconta")h+=`<label class="campo"><span>${k==="cconta"?"Nome da conta":"Descrição"}</span><input data-bind="descricao" value="${esc(F.descricao||"")}" placeholder="${k==="cconta"?"ex.: Financiamento, Condomínio, Internet":"ex.: Mercado, Luz, Sofá"}" maxlength="60" autocomplete="off"></label><div class="campo"><span>Categoria</span>${gridCat("saida",F.categoria)}</div>`;
+  if(k==="cgasto"||k==="cconta")h+=`<label class="campo"><span>${k==="cconta"?"Nome da conta":"Descrição"}</span><input data-bind="descricao" value="${esc(F.descricao||"")}" placeholder="${k==="cconta"?"ex.: Financiamento, Condomínio, Internet":"ex.: Mercado, Luz, Sofá"}" maxlength="60" autocomplete="off"></label><div class="campo"><span>Categoria</span>${gridCat("saida",F.categoria,catsCasa(c))}</div>`;
   if(k==="cconta"&&F.rec==="parc")h+=`<div class="campo"><span>Quantas parcelas faltam?</span>${chipsSel("nParc",[[2,"2"],[3,"3"],[4,"4"],[5,"5"],[6,"6"],[10,"10"],[12,"12"]],F.nParc)}</div>`;
   if(k==="cgasto"||k==="cpagar"){
     h+=`<div class="campo"><span>Quem pagou</span>${chipsSel("pagou",[...ms.map(m=>[m.email,(m.email===me?"Eu ("+primeiroNome(m.nome)+")":primeiroNome(m.nome))]),...(c.temConta?[["casa","🏦 Conta da casa"]]:[])],F.pagou)}</div>`;
@@ -2063,6 +2179,10 @@ function shCAjustes(){
   h+=`<label class="check"><input type="checkbox" data-bind="temConta" ${F.temConta?"checked":""}><span><b>Usar conta da casa</b><span class="muted small" style="display:block">Para quando vocês depositam a parte de cada uma numa conta só da casa e pagam as contas de lá.</span></span></label>`;
   if(admin&&!F.id)h+=`<p class="faint small">Os e-mails precisam estar liberados em Acessos para a pessoa conseguir entrar no app.</p>`;
   h+=`<div class="erro" id="sherro" hidden></div><div class="acoes"><button class="btn full" data-act="csalvarajustes">${F.id?"Salvar":"Criar casa"}</button></div>`;
+  if(F.id){const c=casaAtual()||(S.casasAdmin||[]).find(x=>x.id===F.id),cs=catsCasa(c);
+    h+=`<div class="sec-t" style="margin-top:18px">Categorias da casa</div><p class="faint small" style="margin:-2px 0 8px">Separadas das categorias pessoais de cada morador. Valem para os gastos e contas da casa.</p>
+      <div class="lista-cat">${cs.map(x=>`<span class="lc">${x.emoji||"🏷️"} ${esc(x.nome)}<button data-act="ccatdel" data-nome="${esc(x.nome)}" aria-label="Remover ${esc(x.nome)}">${ICON.x}</button></span>`).join("")}</div>
+      <div class="add-cat"><input id="ncc-e" placeholder="😀" maxlength="4" aria-label="Emoji"><input id="ncc-n" placeholder="Nova categoria da casa" maxlength="24"><button class="btn" data-act="ccatadd">Criar</button></div>`}
   return h;
 }
 function abrirAjustes(c){
