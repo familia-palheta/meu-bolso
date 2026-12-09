@@ -331,6 +331,22 @@ summary{cursor:pointer;font-weight:800}
 .evo td{padding:7px 6px;border-top:1px solid var(--line);text-align:right;white-space:nowrap}
 .evo td:first-child{text-align:left;font-weight:700;max-width:130px;overflow:hidden;text-overflow:ellipsis}
 .nw{white-space:nowrap}
+.cg-t{font-size:12.5px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin:14px 2px 6px}
+.cg-lista{border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.cg-item{border-top:1px solid var(--line)}
+.cg-item:first-child{border-top:0}
+.cg-item.aberto{background:var(--bg)}
+.cg-row{all:unset;cursor:pointer;display:grid;grid-template-columns:30px 1fr auto 18px;gap:10px;align-items:center;width:100%;box-sizing:border-box;padding:11px 12px}
+.cg-row:hover{background:var(--soft)}
+.cg-em{font-size:19px;text-align:center}
+.cg-nm{font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cg-n{font-size:12.5px;color:var(--muted);font-weight:600;white-space:nowrap}
+.cg-row>svg{width:16px;height:16px;color:var(--faint);transition:transform .15s}
+.cg-row[aria-expanded="true"]>svg{transform:rotate(180deg)}
+.cg-body{padding:2px 12px 12px 52px}
+.cg-subs{display:flex;flex-wrap:wrap;gap:6px}
+.cg-acoes{display:flex;flex-wrap:wrap;gap:16px;margin-top:10px;font-size:14px}
+.cg-acoes .del{color:var(--out)}
 .fab-l{display:none}
 @media(min-width:1000px){
   .top-in,.banner,.ctx,main{max-width:900px}
@@ -692,24 +708,65 @@ function vMenu(){
   return h+`</div>`;
 }
 /* --- Categorias --- */
+const PALAVRAS_MIN=new Set(["de","da","do","das","dos","e","em","no","na","com","para","a","o"]);
+function nomeBonito(n){const t=String(n).toLowerCase().replace(/\s+/g," ").trim().split(" ").map((w,i)=>i&&PALAVRAS_MIN.has(w)?w:w.charAt(0).toUpperCase()+w.slice(1)).join(" ");return t.replace(/\(([a-zà-ú])/g,(m,c)=>"("+c.toUpperCase())}
+const ehMaiusculo=n=>/[A-ZÀ-Ú]{3}/.test(n)&&n===n.toUpperCase();
+function minhasCats(tipo){const P=S.perfil;if(S.catGlobal){P.catExtras=P.catExtras||{saida:[],entrada:[]};return P.catExtras[tipo]=P.catExtras[tipo]||[]}P.categorias=P.categorias||structuredClone(CAT_PADRAO);return P.categorias[tipo]}
+function catLinha(c,tipo,propria,ro){
+  const subs=subsDe(c.nome),ab=S.catAberta===tipo+":"+c.nome,k=tipo+":"+c.nome;
+  let h=`<div class="cg-item${ab?" aberto":""}"><button class="cg-row" data-act="catabre" data-k="${esc(k)}" aria-expanded="${ab}"><span class="cg-em">${c.emoji||"🏷️"}</span><span class="cg-nm">${esc(c.nome)}</span><span class="cg-n">${subs.length?subs.length+" subcategoria"+(subs.length>1?"s":""):""}</span>${ICON.down}</button>`;
+  if(ab){
+    h+=`<div class="cg-body"><div class="cg-subs">${subs.map(x=>`<span class="lc">${esc(x)}${ro?"":`<button data-act="delsubx" data-cat="${esc(c.nome)}" data-v="${esc(x)}" aria-label="Remover ${esc(x)}">${ICON.x}</button>`}</span>`).join("")||`<span class="muted small">Nenhuma subcategoria ainda.</span>`}</div>
+      ${ro?"":`<div class="add-cat" style="grid-template-columns:1fr auto;margin-top:8px"><input id="nsub" placeholder="Nova subcategoria de ${esc(c.nome)}" maxlength="24" autocomplete="off"><button class="btn" data-act="addsubx" data-cat="${esc(c.nome)}">Criar</button></div>`}
+      <div class="cg-acoes"><button class="link" data-act="vercat" data-cat="${esc(c.nome)}">Ver transações</button>${!ro&&propria?`<button class="link" data-act="editminha" data-tipo="${tipo}" data-nome="${esc(c.nome)}">Editar nome e emoji</button><button class="link del" data-act="delminha" data-tipo="${tipo}" data-nome="${esc(c.nome)}">Excluir</button>`:""}</div>
+      ${!propria&&!ro?`<p class="faint small" style="margin:6px 0 0">Categoria da família: o nome e o emoji são definidos no painel da administradora. As subcategorias são só suas.</p>`:""}</div>`;
+  }
+  return h+`</div>`;
+}
 function catGestao(tipo){
   const ro=readOnly(),g=S.catGlobal?(S.catGlobal[tipo]||[]):null;
-  const ex=g?(((perfilAtivo().catExtras||{})[tipo]||[]).filter(e=>!g.some(x=>x.nome===e.nome))):null;
-  const nm=c=>{const n=subsDe(c.nome).length;return ro?`${c.emoji} ${esc(c.nome)}`:`<button class="lcb" data-act="subs" data-cat="${esc(c.nome)}">${c.emoji} ${esc(c.nome)}${n?` <small class="muted">· ${n}</small>`:""}</button>`};
-  const chips=g?[...g.map(c=>`<span class="lc" style="padding-right:11px">${nm(c)}</span>`),...ex.map(c=>`<span class="lc">${nm(c)}${ro?"":`<button data-act="delextra" data-tipo="${tipo}" data-nome="${esc(c.nome)}" aria-label="Remover ${esc(c.nome)}">${ICON.x}</button>`}</span>`)].join("")
-    :catsDe(tipo).map((c,i)=>`<span class="lc">${nm(c)}${ro?"":`<button data-act="delcat" data-tipo="${tipo}" data-i="${i}" aria-label="Remover ${esc(c.nome)}">${ICON.x}</button>`}</span>`).join("");
-  return `<section class="card"><h2>Gerenciar categorias de ${tipo==="saida"?"despesa":"receita"}</h2>${g?`<p class="muted small" style="margin:-6px 0 10px">As principais são definidas para toda a família. Você pode criar outras só para você.</p>`:""}${ro?"":`<p class="muted small" style="margin:-4px 0 10px">Toque numa categoria para criar ou editar subcategorias.</p>`}<div class="lista-cat">${chips}</div>
-    ${ro?"":`<div class="add-cat"><input id="ne-${tipo}" placeholder="😀" maxlength="4" aria-label="Emoji"><input id="nn-${tipo}" placeholder="Nova categoria" maxlength="24" aria-label="Nome da categoria"><button class="btn" data-act="addcat" data-tipo="${tipo}">Criar</button></div>`}</section>`;
+  const proprias=g?(((perfilAtivo().catExtras||{})[tipo]||[]).filter(e=>!g.some(x=>x.nome===e.nome))):catsDe(tipo);
+  const caps=!ro&&proprias.some(c=>ehMaiusculo(c.nome));
+  let h=`<section class="card"><h2>Gerenciar categorias de ${tipo==="saida"?"despesa":"receita"}</h2><p class="muted small" style="margin:-6px 0 8px">Toque numa categoria para ver e criar subcategorias.</p>`;
+  if(g&&g.length)h+=`<div class="cg-t">Da família</div><div class="cg-lista">${g.map(c=>catLinha(c,tipo,false,ro)).join("")}</div>`;
+  h+=`<div class="cg-t">${g?"Só minhas":"Suas categorias"}</div>`;
+  if(caps)h+=`<button class="btn sec sm full" style="margin-bottom:8px" data-act="arrumacaps" data-tipo="${tipo}">Aa  Arrumar nomes em MAIÚSCULAS</button>`;
+  h+=proprias.length?`<div class="cg-lista">${proprias.map(c=>catLinha(c,tipo,true,ro)).join("")}</div>`:`<p class="muted small" style="margin:0 2px 6px">Nenhuma ainda.</p>`;
+  if(!ro)h+=`<div class="add-cat"><input id="ne-${tipo}" placeholder="😀" maxlength="4" aria-label="Emoji"><input id="nn-${tipo}" placeholder="Nova categoria" maxlength="24" aria-label="Nome da categoria"><button class="btn" data-act="addcat" data-tipo="${tipo}">+ Criar</button></div>`;
+  return h+`</section>`;
+}
+async function renomearCat(tipo,velho,novo,emoji){
+  const P=S.perfil,l=minhasCats(tipo),c=l.find(x=>x.nome===velho);if(!c)return;
+  c.nome=novo;if(emoji)c.emoji=emoji;
+  if(novo!==velho){
+    if(P.subs&&P.subs[velho]){P.subs[novo]=[...new Set([...(P.subs[novo]||[]),...P.subs[velho]])];delete P.subs[velho]}
+    const tp=tipo==="saida"?["saida"]:["entrada"];
+    for(const[col,campo]of[["lancamentos","lanc"],["fixas","fixas"],["pagar","pagar"]]){
+      const ms=S[campo].filter(x=>x.categoria===velho&&(col!=="lancamentos"||tp.includes(x.tipo))).map(x=>({...x,categoria:novo}));
+      if(ms.length)await api.setMany(S.me.uid,col,ms);
+    }
+    if(S.catAberta===tipo+":"+velho)S.catAberta=tipo+":"+novo;
+  }
+  await salvarPerfil();
+}
+function shCatMinha(){
+  const F=S.sh;
+  return shHead("Editar categoria")+`<div class="dois-campos" style="grid-template-columns:90px 1fr"><label class="campo"><span>Emoji</span><input data-bind="emoji" value="${esc(F.emoji)}" maxlength="4" style="text-align:center;font-size:22px;padding:8px"></label>
+    <label class="campo"><span>Nome</span><input data-bind="nome" value="${esc(F.nome)}" maxlength="24"></label></div>
+    <p class="faint small" style="margin:4px 0 0">Se mudar o nome, os lançamentos e contas a pagar que já estão em “${esc(F.orig)}” passam para o nome novo.</p>
+    <div class="erro" id="sherro" hidden></div>
+    <div class="acoes"><button class="btn full" data-act="salvarminha">Salvar</button></div>`;
 }
 function vCategorias(){
   const aba=S.catAba||"saida",ro=readOnly(),ls=doMes(S.mes).filter(l=>l.tipo===aba&&!l.ignorar),tot=r2(soma(ls));
   let h=vAbas("catAba",[["saida","Despesas"],["entrada","Receitas"]],aba)+vMes();
   const pc=new Map(porCat(ls,aba)),todas=[...catsDe(aba).map(c=>c.nome)];for(const k of pc.keys())if(!todas.includes(k))todas.push(k);
   todas.sort((a,b)=>(pc.get(b)||0)-(pc.get(a)||0));
+  const semV=todas.filter(c=>!pc.get(c)).length;todas.splice(todas.length-semV);
   const max=Math.max(...pc.values(),1);
   h+=`<section class="card"><h2>${aba==="saida"?"Despesas":"Receitas"} de ${mesCurto(S.mes)}<span class="num" style="font-family:var(--body);font-size:15px">${brl(tot)}</span></h2><div class="cats">${todas.map(c=>{const v=pc.get(c)||0,cor=aba==="entrada"?"var(--in)":corCat(c);
     const sm=new Map();for(const l of ls)if(l.categoria===c&&l.sub)sm.set(l.sub,(sm.get(l.sub)||0)+l.valor);
-    return `<button class="cat" data-act="vercat" data-cat="${esc(c)}" ${v?"":'style="opacity:.55"'}><span class="ic" style="background:${aba==="entrada"?"var(--in-soft)":corCat(c)+"1f"}">${emojiDe(c,aba)}</span><span class="nm"><span>${esc(c)}</span>${v&&tot?`<em>${Math.round(v/tot*100)}%</em>`:""}</span><span class="vl num">${v?brl(v):"—"}</span>${v?`<span class="bar"><i style="width:${Math.max(v/max*100,2)}%;background:${cor}"></i></span>`:""}${sm.size?`<span class="subs">${[...sm].sort((a,b)=>b[1]-a[1]).map(([n,x])=>esc(n)+" "+brl0(x)).join(" · ")}</span>`:""}</button>`}).join("")}</div></section>`;
+    return `<button class="cat" data-act="vercat" data-cat="${esc(c)}" ${v?"":'style="opacity:.55"'}><span class="ic" style="background:${aba==="entrada"?"var(--in-soft)":corCat(c)+"1f"}">${emojiDe(c,aba)}</span><span class="nm"><span>${esc(c)}</span>${v&&tot?`<em>${Math.round(v/tot*100)}%</em>`:""}</span><span class="vl num">${v?brl(v):"—"}</span>${v?`<span class="bar"><i style="width:${Math.max(v/max*100,2)}%;background:${cor}"></i></span>`:""}${sm.size?`<span class="subs">${[...sm].sort((a,b)=>b[1]-a[1]).map(([n,x])=>esc(n)+" "+brl0(x)).join(" · ")}</span>`:""}</button>`}).join("")||`<p class="muted" style="margin:0">Nada lançado neste mês.</p>`}</div>${semV?`<p class="faint small" style="margin:10px 0 0">${semV} categoria${semV>1?"s":""} sem ${aba==="saida"?"gastos":"receitas"} neste mês.</p>`:""}</section>`;
   return h+catGestao(aba);
 }
 /* --- Relatórios --- */
@@ -1015,7 +1072,7 @@ const origensOps=(comCartao)=>[...contas().map(c=>["c:"+c.id,c.emoji+" "+esc(c.n
 function abrirSheet(sh){if(readOnly()&&!["fatinfo","pago"].includes(sh.kind))return;S.sh=sh;sheetRender(true)}
 function fecharSheet(){document.querySelector(".ov")?.remove();S.sh=null}
 function sheetRender(primeira){
-  const R={cmenu:shCMenu,cgasto:shCasaForm,cconta:shCasaForm,cdep:shCasaForm,cacerto:shCasaForm,cpagar:shCasaForm,citem:shCItem,cajustes:shCAjustes,imp:shImport,subs:shSubs,catg:shCatg,menu:shMenu,lanc:shLanc,pagar:shPagar,pago:shPago,fixa:shFixa,pagaritem:shPagarItem,conta:shConta,cartao:shCartao,fatinfo:shFatura}[S.sh.kind];
+  const R={cmenu:shCMenu,cgasto:shCasaForm,cconta:shCasaForm,cdep:shCasaForm,cacerto:shCasaForm,cpagar:shCasaForm,citem:shCItem,cajustes:shCAjustes,imp:shImport,subs:shSubs,catminha:shCatMinha,catg:shCatg,menu:shMenu,lanc:shLanc,pagar:shPagar,pago:shPago,fixa:shFixa,pagaritem:shPagarItem,conta:shConta,cartao:shCartao,fatinfo:shFatura}[S.sh.kind];
   let ov=document.querySelector(".ov"),sc=0;
   if(!ov){ov=document.createElement("div");ov.className="ov";ov.dataset.act="fecharov";ov.innerHTML=`<div class="sheet" role="dialog" aria-modal="true"></div>`;document.body.appendChild(ov)}
   const sh=ov.querySelector(".sheet");sc=sh.scrollTop;
@@ -1353,6 +1410,18 @@ document.addEventListener("click",async ev=>{
       S.sh[d.k]=v;if(d.k==="categoria"){S.sh.sub="";S.sh.novaSubAberta=false}if(d.k==="via"&&v==="cartao"&&!String(S.sh.origem).startsWith("k:")&&cartoes().length)S.sh.origem="k:"+cartoes()[0].id;if(d.k==="modo"){S.sh.categoria="";S.sh.origem=d.v==="entrada"?(contas().length===1?"c:"+contas()[0].id:""):S.sh.origem;if(S.sh.origem.startsWith("k:")&&d.v!=="saida")S.sh.origem="";if(d.v!=="conta"&&S.sh.data>hoje())S.sh.data=hoje()}
       sheetRender();break}
     case "lsalvar":salvarLanc(!!d.outro);break;
+    case "catabre":S.catAberta=S.catAberta===d.k?null:d.k;render();break;
+    case "addsubx":{const n=($("#nsub").value||"").trim();if(!n)return toast("Escreva o nome da subcategoria.");const cat=d.cat;S.perfil.subs=S.perfil.subs||{};const l=S.perfil.subs[cat]=S.perfil.subs[cat]||[];
+      if(l.some(x=>x.toLowerCase()===n.toLowerCase()))return toast("Já existe.");l.push(n);await salvarPerfil();render();setTimeout(()=>$("#nsub")?.focus(),0);break}
+    case "delsubx":{if(!confirmar(el,"Toque de novo no ×"))return;S.perfil.subs[d.cat]=(S.perfil.subs[d.cat]||[]).filter(x=>x!==d.v);await salvarPerfil();render();toast("Removida. Os lançamentos antigos continuam.");break}
+    case "editminha":{const c=minhasCats(d.tipo).find(x=>x.nome===d.nome);if(c)abrirSheet({kind:"catminha",tipo:d.tipo,orig:c.nome,nome:c.nome,emoji:c.emoji||"🏷️"});break}
+    case "salvarminha":{const F=S.sh,n=String(F.nome||"").trim().replace(/\s+/g," ");if(!n)return erroSh("Escreva o nome.");
+      if(n.toLowerCase()!==F.orig.toLowerCase()&&catsDe(F.tipo).some(c=>c.nome.toLowerCase()===n.toLowerCase()))return erroSh("Já existe uma categoria com esse nome.");
+      el.disabled=true;try{await renomearCat(F.tipo,F.orig,n,String(F.emoji||"").trim()||"🏷️");fecharSheet();toast("Categoria salva.");render()}catch(e){el.disabled=false;erroSh("Não consegui salvar agora.")}break}
+    case "delminha":{if(!confirmar(el,"Toque de novo para excluir"))return;const l=minhasCats(d.tipo),i=l.findIndex(x=>x.nome===d.nome);if(i>=0)l.splice(i,1);S.catAberta=null;await salvarPerfil();toast(`"${d.nome}" excluída. Os lançamentos antigos continuam com esse nome.`);render();break}
+    case "arrumacaps":{const l=minhasCats(d.tipo).filter(c=>ehMaiusculo(c.nome));let n=0;
+      for(const c of l){const novo=nomeBonito(c.nome);if(novo!==c.nome&&!catsDe(d.tipo).some(x=>x!==c&&x.nome.toLowerCase()===novo.toLowerCase())){await renomearCat(d.tipo,c.nome,novo);n++}}
+      toast(n?`${n} nome${n>1?"s":""} arrumado${n>1?"s":""}.`:"Nada para arrumar.");render();break}
     case "aba":S[d.k]=d.v;if(d.k==="transAba"){S.filtroCat=null}render();break;
     case "filtroorig":S.filtroOrig=d.v||"";render();break;
     case "abrirconta":S.tab="contas";S.contasAba="contas";S.cartaoSel=null;S.contaSel=d.id;S.mes=mesAtual();render();scrollTo(0,0);break;
@@ -2092,7 +2161,7 @@ function demoApi(){
     watch:(uid,c,cb)=>{(L[key(uid,c)]??=[]).push(cb);setTimeout(()=>cb(arr(uid,c).map(x=>({...x}))),0);return()=>{L[key(uid,c)]=L[key(uid,c)].filter(x=>x!==cb)}},
     add:async(uid,c,o)=>{arr(uid,c).push({...limpa(o),id:nid()});save();emit(uid,c)},
     addMany:async(uid,c,os)=>{for(const o of os)arr(uid,c).push({...limpa(o),id:nid()});save();emit(uid,c)},
-    setMany:async(uid,c,os)=>{for(const o of os)arr(uid,c).push({...limpa(o),id:o.id});save();emit(uid,c)},
+    setMany:async(uid,c,os)=>{const a=arr(uid,c);for(const o of os){const i=a.findIndex(x=>x.id===o.id),v={...limpa(o),id:o.id};if(i>=0)a[i]=v;else a.push(v)}save();emit(uid,c)},
     update:async(uid,c,id,o)=>{const a=arr(uid,c),i=a.findIndex(x=>x.id===id);if(i>=0)a[i]={...limpa(o),id};save();emit(uid,c)},
     remove:async(uid,c,id)=>{st.col[c][uid]=arr(uid,c).filter(x=>x.id!==id);save();emit(uid,c)},
     removeMany:async(uid,c,ids)=>{const s=new Set(ids);st.col[c][uid]=arr(uid,c).filter(x=>!s.has(x.id));save();emit(uid,c)},
