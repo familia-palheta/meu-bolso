@@ -1713,9 +1713,11 @@ document.addEventListener("click",async ev=>{
       if(!F.nome||(ant&&F.nome===ant.nome))F.nome=b?b.nome:"";F.logo=d.v;if(b&&!F.id&&F.kind==="conta")F.emoji="🏦";if(b)F.cor="";sheetRender();break}
     case "ctxeu":S.ctx="eu";S.tab="inicio";render();scrollTo(0,0);break;
     case "repnova":S.sh.repNova=!S.sh.repNova;sheetRender();setTimeout(()=>$("#rp-nome")?.focus(),0);break;
-    case "repnovasalvar":{const n=($("#rp-nome").value||"").trim(),e=($("#rp-email").value||"").trim().toLowerCase();
-      if(!n||!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e))return toast("Coloque o nome e o e-mail que a pessoa usa no app.");
+    case "repnovasalvar":{const n=($("#rp-nome").value||"").trim();let e=($("#rp-email").value||"").trim().toLowerCase();
+      if(!n)return toast("Coloque o nome da pessoa.");
+      if(e&&!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e))return toast("Esse e-mail não parece certo.");
       if(e===meuEmail())return toast("Esse é o seu e-mail.");
+      if(!e)e=normTxt(n).replace(/[^a-z0-9]+/g,".")+"@sem-app.meubolso";
       const P=S.casaModo?S.pessoal.perfil:S.perfil;P.pessoasRep=[...(P.pessoasRep||[]).filter(x=>x.email!==e),{nome:n,email:e}];
       if(!S.casaModo)await salvarPerfil();S.sh.repPara=e;S.sh.repNova=false;sheetRender();break}
     case "cobrar":abrirSheet({kind:"cobrar",escopo:"todos",repPara:(()=>{const q=S.busca.trim().replace(/^#/,"").toLowerCase();const p=q&&pessoasRep().find(x=>x.nome.toLowerCase().startsWith(q));return p?p.email:""})()});break;
@@ -1893,7 +1895,7 @@ const normTxt=x=>String(x??"").normalize("NFD").replace(/[̀-ͯ]/g,"").toLowerCa
 const IMP_COLS={tipo:["tipo"],data:["data","vencimento"],valor:["valor"],descricao:["descricao","nome"],categoria:["categoria"],sub:["subcategoria","sub categoria"],
   conta:["conta","conta origem","de"],destino:["conta destino","destino","para"],cartao:["cartao","cartao de credito"],parcela:["parcela","n parcela","numero da parcela"],
   total:["total parcelas","total de parcelas","parcelas"],fatura:["fatura","mes da fatura"],tags:["tags","tag"],ignorar:["fora dos totais","ignorar","nao contar nos totais"],
-  pagoem:["pago em","data do pagamento","data pagamento"],fecha:["dia fechamento","dia de fechamento","fecha"],vence:["dia vencimento","dia de vencimento","vence"],limite:["limite"],grupo:["grupo"]};
+  pagoem:["pago em","data do pagamento","data pagamento"],para:["para","para quem","cobrar de","de quem e"],fecha:["dia fechamento","dia de fechamento","fecha"],vence:["dia vencimento","dia de vencimento","vence"],limite:["limite"],grupo:["grupo"]};
 function lerCSV(t){
   t=t.replace(/^\ufeff/,"");
   const l1=t.split(/\r?\n/)[0]||"",cnt=ch=>l1.split(ch).length-1;
@@ -1932,7 +1934,7 @@ function impTipo(x){const t=normTxt(x);
   if(/^(conta|conta bancaria|banco|carteira)$/.test(t))return"defconta";
   return null}
 function planejarImport(texto,arquivo){
-  const rows=lerCSV(texto);const P={arquivo,erros:[],lanc:[],fixas:[],pagar:[],contasNovas:[],contasSaldo:[],cartoesNovos:[],cartoesAtual:[],catsNovas:{saida:[],entrada:[]},subsNovas:[],n:{saida:0,entrada:0,transf:0,fatura:0,pagos:0}};
+  const rows=lerCSV(texto);const P={arquivo,pessoas:new Map(),erros:[],lanc:[],fixas:[],pagar:[],contasNovas:[],contasSaldo:[],cartoesNovos:[],cartoesAtual:[],catsNovas:{saida:[],entrada:[]},subsNovas:[],n:{saida:0,entrada:0,transf:0,fatura:0,pagos:0}};
   if(rows.length<2){P.erros.push("A planilha está vazia ou sem cabeçalho.");return P}
   const head=rows[0].map(normTxt),idx={};
   for(const[k,al]of Object.entries(IMP_COLS)){const i=head.findIndex(h=>al.includes(h));if(i>=0)idx[k]=i}
@@ -1987,12 +1989,17 @@ function planejarImport(texto,arquivo){
       continue}
     // gasto / entrada
     const l={...base,...ext,id:novoId(),tipo,valor,data};
+    const para=tipo==="saida"?g(r,"para"):"";
+    if(para){const m=para.match(/^(.*?)\s*<?([^\s<>@]+@[^\s<>]+?)>?$/),nome=(m?m[1]:para).trim()||(m?m[2].split("@")[0]:para),em=m?m[2].toLowerCase():"";
+      const k=normTxt(em||nome);if(!P.pessoas.has(k))P.pessoas.set(k,{nome,email:em||(pessoasRep().find(x=>normTxt(x.nome)===normTxt(nome))||{}).email||"",n:0,v:0});
+      const pp=P.pessoas.get(k);pp.n++;pp.v=r2(pp.v+valor);l._para=k}
     if(tipo==="saida"&&g(r,"cartao")){const k=acharCartao(g(r,"cartao"));if(!k){P.erros.push(`Linha ${ln}: cartão “${g(r,"cartao")}” não cadastrado (inclua uma linha “Cartão” com fechamento e vencimento).`);continue}
-      l.cartaoId=k.id;l.contaId="";l.fatura=impMes(g(r,"fatura"))||faturaRef(k,data);
+      l.cartaoId=k.id;l.contaId="";l.fatura=impMes(g(r,"fatura"))||faturaRef(k,data);if(l._para)l.ignorar=false;
       const tot=parseInt(g(r,"total"))||1;
       if(tot>1){const n=parseInt(g(r,"parcela"))||1,gk=g(r,"grupo")||"c|"+normTxt(desc)+"|"+tot+"|"+k.id+"|"+valor;if(!grupos.has(gk))grupos.set(gk,"g"+novoId());
         l.parcela={n,total:tot,grupo:grupos.get(gk),valorTotal:r2(valor*tot)}}
     }else{l.contaId=acharConta(g(r,"conta"),true);l.cartaoId=""}
+    if(l._para)l.ignorar=false;
     P.lanc.push(l);P.n[tipo]++;
   }
   const datas=P.lanc.map(l=>l.data).sort();P.de=datas[0];P.ate=datas[datas.length-1];
@@ -2010,6 +2017,9 @@ function shImport(){
   if(P.cartoesNovos.length)extra.push(["Cartões novos",P.cartoesNovos.join(", ")]);
   if(P.catsNovas.saida.length+P.catsNovas.entrada.length)extra.push(["Categorias novas (só para você)",[...P.catsNovas.saida,...P.catsNovas.entrada].join(", ")]);
   if(P.subsNovas.length)extra.push(["Subcategorias novas",P.subsNovas.length+""]);
+  if(P.pessoas.size&&repOn()){h+=`<div class="campo" style="margin-top:6px"><span>Cobranças (“Para quem é essa compra?”)</span>${[...P.pessoas.values()].map((x,i)=>`<div class="rep-g" style="padding:10px 12px"><b>${esc(x.nome)}</b> · ${x.n} compra${x.n>1?"s":""}/parcela${x.n>1?"s":""} · ${brl(x.v)}
+      <input id="imp-pe-${i}" type="email" placeholder="E-mail de ${esc(primeiroNome(x.nome))} no app (opcional)" value="${esc(x.email)}" style="margin-top:8px;width:100%;box-sizing:border-box" autocomplete="off">
+      <p class="faint small" style="margin:4px 0 0">Se ${esc(primeiroNome(x.nome))} não usa o app, deixe em branco: as compras ficam no seu “A receber”.</p></div>`).join("")}</div>`}
   if(extra.length)h+=`<div class="mini-lista">${extra.map(([a,b])=>`<div style="display:block"><span class="muted small" style="display:block">${a}</span><span style="white-space:normal">${esc(b)}</span></div>`).join("")}</div>`;
   if(P.erros.length)h+=`<div class="nota" style="background:var(--out-soft);color:#7A2E1D"><b>${P.erros.length} linha${P.erros.length>1?"s":""} com problema (não ${P.erros.length>1?"serão importadas":"será importada"}):</b><br>${P.erros.slice(0,8).map(esc).join("<br>")}${P.erros.length>8?"<br>…":""}</div>`;
   h+=`<p class="faint small">Importe cada arquivo uma vez só. Se algo sair errado, use “Desfazer” em Mais › Importar planilha.</p>`;
@@ -2023,8 +2033,20 @@ async function executarImport(){
     for(const t of["saida","entrada"])for(const nome of P.catsNovas[t]){
       minhasCats(t).push({nome,emoji:"🏷️"})}
     S.perfil.importacoes=[...(S.perfil.importacoes||[]),{id:P.impId,em:Date.now(),arquivo:P.arquivo||"",qtd:P.total}];
+    const reps=[];
+    if(P.pessoas.size&&repOn()){const ps=[...P.pessoas.entries()],mapa={};
+      ps.forEach(([k,x],i)=>{let em=(document.getElementById("imp-pe-"+i)?.value||x.email||"").trim().toLowerCase();
+        if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em))em=normTxt(x.nome).replace(/[^a-z0-9]+/g,".")+"@sem-app.meubolso";
+        mapa[k]=em;S.perfil.pessoasRep=[...(S.perfil.pessoasRep||[]).filter(y=>y.email!==em),{nome:x.nome,email:em}]});
+      const gs={};
+      for(const l of P.lanc){if(!l._para)continue;const em=mapa[l._para];if(em===meuEmail()){delete l._para;continue}
+        const g=l.parcela?(gs[l.parcela.grupo]??="rp"+l.parcela.grupo):"r"+novoId();l.repPara=em;l.repG=g;
+        const c=l.cartaoId?P.cartoes.find(x=>x.id===l.cartaoId):null;reps.push({...repDoLanc(l,c,em,g),paraNome:P.pessoas.get(l._para).nome,importId:P.impId})}
+    }
+    for(const l of P.lanc)delete l._para;
     await salvarPerfil();
-    await api.setMany(uid,"lancamentos",P.lanc);await api.setMany(uid,"fixas",P.fixas);await api.setMany(uid,"pagar",P.pagar);
+    await api.setMany(uid,"lancamentos",P.lanc);
+    if(reps.length)await apiR().repAddMany(reps);await api.setMany(uid,"fixas",P.fixas);await api.setMany(uid,"pagar",P.pagar);
     fecharSheet();toast(`Importado: ${P.total} itens.`);S.tab="inicio";render();
   }catch(e){console.warn(e);toast("A importação parou no meio. Confira a internet e use “Desfazer” antes de tentar de novo.");if(btn){btn.disabled=false;btn.textContent="Tentar de novo"}}
 }
@@ -2034,6 +2056,7 @@ async function desfazerImport(id){
     await api.removeMany(uid,"lancamentos",S.lanc.filter(l=>l.importId===id).map(l=>l.id));
     await api.removeMany(uid,"fixas",S.fixas.filter(l=>l.importId===id).map(l=>l.id));
     await api.removeMany(uid,"pagar",S.pagar.filter(l=>l.importId===id).map(l=>l.id));
+    for(const r of repAReceber().filter(r=>r.importId===id&&r.status!=="pago"))await apiR().repDel(r.id);
     S.perfil.importacoes=(S.perfil.importacoes||[]).filter(x=>x.id!==id);await salvarPerfil();
     toast("Importação desfeita. Contas, cartões e categorias criados continuam.");render();
   }catch(e){toast("Não consegui desfazer agora.")}
@@ -2137,6 +2160,7 @@ function pessoasRep(){
 }
 const nomeRep=email=>(pessoasRep().find(x=>x.email===email)||{}).nome||email;
 const vencido=d=>d<hoje();
+const semApp=e=>/@sem-app\.meubolso$/.test(e||"");
 function repDoLanc(l,c,para,grupo){
   const venc=c&&l.fatura?diaVenc(l.fatura,c.vence):l.data;
   return{de:meuEmail(),deNome:meuNome(),para,paraNome:nomeRep(para),emails:[meuEmail(),para],valor:l.valor,descricao:l.descricao||l.categoria,categoria:l.categoria,sub:l.sub||"",data:l.data,ref:l.fatura||null,vencimento:venc,cartaoNome:c?c.nome:"",parcela:l.parcela?{n:l.parcela.n,total:l.parcela.total}:null,grupo,status:"aberto",criadoEm:Date.now()};
@@ -2160,7 +2184,7 @@ function shCobrar(){
     <div class="campo"><span>Quais compras</span>${chipsSel("escopo",[["mes","Só "+mesCurto(S.mes)],["todos","Todos os meses (com parcelas futuras)"]],F.escopo)}</div>
     <div class="big-v num">${brl(tot)}</div><p class="muted small" style="margin:0 0 10px">${ls.length} compra${ls.length===1?"":"s"}/parcela${ls.length===1?"":"s"} ainda não cobrada${ls.length===1?"":"s"}</p>
     <div class="campo"><span>De quem cobrar?</span>${chipsSel("repPara",ps.map(p=>[p.email,"👤 "+esc(primeiroNome(p.nome))]),F.repPara||"")}<button class="link" data-act="repnova" style="margin-top:4px">+ Outra pessoa</button>
-    ${F.repNova?`<div class="add-cat" style="grid-template-columns:1fr 1.4fr auto;margin-top:8px"><input id="rp-nome" placeholder="Nome" maxlength="24"><input id="rp-email" type="email" placeholder="E-mail dela no app" autocomplete="off"><button class="btn" data-act="repnovasalvar">Ok</button></div>`:""}</div>
+    ${F.repNova?`<div class="add-cat" style="grid-template-columns:1fr 1.4fr auto;margin-top:8px"><input id="rp-nome" placeholder="Nome" maxlength="24"><input id="rp-email" type="email" placeholder="E-mail (só se ela usa o app)" autocomplete="off"><button class="btn" data-act="repnovasalvar">Ok</button></div>`:""}</div>
     <div class="erro" id="sherro" hidden></div>
     <div class="acoes" style="flex-direction:column;gap:8px"><button class="btn full" data-act="cobrarok" ${ls.length?"":"disabled"}>Criar as cobranças no app ${F.repPara?"de "+esc(primeiroNome(nomeRep(F.repPara))):"dela"}</button>
     <button class="btn sec full" data-act="cobrarenviar" ${ls.length?"":"disabled"}>📤 Enviar a lista (WhatsApp, e-mail…)</button></div>
@@ -2185,8 +2209,8 @@ function campoRep(F){
   const ps=pessoasRep();
   let h=`<div class="campo"><span>Para quem é essa compra?</span>${chipsSel("repPara",[["","Para mim"],...ps.map(p=>[p.email,"👤 "+esc(primeiroNome(p.nome))])],F.repPara||"")}`;
   h+=`<button class="link" data-act="repnova" style="margin-top:4px">+ Outra pessoa</button>`;
-  if(F.repNova)h+=`<div class="add-cat" style="grid-template-columns:1fr 1.4fr auto;margin-top:8px"><input id="rp-nome" placeholder="Nome" maxlength="24"><input id="rp-email" type="email" placeholder="E-mail dela no app" autocomplete="off"><button class="btn" data-act="repnovasalvar">Ok</button></div>`;
-  if(F.repPara)h+=`<p class="faint small" style="margin:4px 0 0">Fica na sua fatura, mas fora dos seus totais. Vai aparecer para ${esc(primeiroNome(nomeRep(F.repPara)))} em “A pagar”${F.modo==="parcelado"?", cada parcela no mês dela":""}, com o vencimento da fatura.</p>`;
+  if(F.repNova)h+=`<div class="add-cat" style="grid-template-columns:1fr 1.4fr auto;margin-top:8px"><input id="rp-nome" placeholder="Nome" maxlength="24"><input id="rp-email" type="email" placeholder="E-mail (só se ela usa o app)" autocomplete="off"><button class="btn" data-act="repnovasalvar">Ok</button></div>`;
+  if(F.repPara){const nm=esc(primeiroNome(nomeRep(F.repPara)));h+=`<p class="faint small" style="margin:4px 0 0">Fica na sua fatura, mas fora dos seus totais. ${semApp(F.repPara)?`Entra no seu “A receber” (${nm} não usa o app).`:`Vai aparecer para ${nm} em “A pagar”${F.modo==="parcelado"?", cada parcela no mês dela":""}, com o vencimento da fatura.`}</p>`}
   return h+`</div>`;
 }
 /* --- quem deve (no app de quem recebe a cobrança) --- */
