@@ -1334,9 +1334,17 @@ function editarLanc(l){
     ...(S.casaModo?{...divParaF(casaAtual(),l.divisao),quem:l.quem||meuEmail(),origemPess:(l.contas||{})[meuEmail()]?.contaId?"c:"+l.contas[meuEmail()].contaId:""}:{})});
 }
 /* modo efetivo: "parcelado" vira gasto no cartão ou conta parcelada */
+const vModo=(F,carne)=>F.valorModo||lsGet("valor-modo")||(carne?"parcela":"total");
 function efetivo(F){
-  if(F.modo==="parcelado")return F.via==="carne"?{...F,modo:"conta",rec:"parc"}:{...F,modo:"saida",parcelas:Math.max(2,+F.parcelas||2)};
+  if(F.modo==="parcelado"){const carne=F.via==="carne";
+    if(carne){const n=Math.max(2,+F.nParc||2),c=vModo(F,true)==="total"?Math.round((F.cents||0)/n):F.cents;return{...F,modo:"conta",rec:"parc",cents:c}}
+    const n=Math.max(2,+F.parcelas||2);return{...F,modo:"saida",parcelas:n,cents:vModo(F,false)==="parcela"?(F.cents||0)*n:F.cents}}
+  if(F.modo==="saida"&&!F.id&&(F.origem||"").startsWith("k:")&&+F.parcelas>1&&vModo(F,false)==="parcela")return{...F,cents:(F.cents||0)*(+F.parcelas)};
   return F;
+}
+function chipsValorModo(F,n,carne){
+  const m=vModo(F,carne);
+  return `<div class="campo"><span>O valor que você digitou é…</span>${chipsSel("valorModo",[["total","O total da compra"],["parcela","O valor de cada parcela"]],m)}</div>`;
 }
 const TITULOS_CASA={saida:"⬇️ Gasto da casa",entrada:"🏦 Depósito na conta da casa",conta:"🗓️ Conta da casa para pagar",parcelado:"🧾 Compra parcelada da casa"};
 const TITULOS={transf:"↔️ Transferi entre contas",saida:"⬇️ Gastei",entrada:"⬆️ Recebi dinheiro",conta:"🗓️ Conta para pagar depois",parcelado:"🧾 Comprei parcelado"};
@@ -1376,7 +1384,7 @@ function shLanc(){
     if(cartaoPar&&!cartoes().length)return h+`<div class="card vazio" style="border-style:dashed"><div class="em">💳</div><p class="muted">Primeiro cadastre seu cartão de crédito (nome, dia que fecha e dia que vence). Leva 1 minuto e é só uma vez.</p><button class="btn" data-act="novocartao">Cadastrar cartão</button></div>`;
   }
   if(modo==="conta")h+=`<div class="campo"><span>Essa conta é…</span>${chipsSel("rec",[["uma","1️⃣ Só uma vez"],["mes","📅 Todo mês"]],F.rec)}<p class="faint small" style="margin:2px 0 0">É parcelada? <button class="link" data-act="novo" data-modo="parcelado">Use “Comprei parcelado”</button></p></div>`;
-  const lblValor=cartaoPar?"Valor total da compra":carne?"Valor de cada parcela":modo==="conta"?(F.rec==="mes"?"Valor por mês (pode ser aproximado)":"Valor"):"";
+  const lblValor=cartaoPar||carne?"Valor":modo==="conta"?(F.rec==="mes"?"Valor por mês (pode ser aproximado)":"Valor"):"";
   if(lblValor)h+=`<div class="valor-lbl">${lblValor}</div>`;
   h+=moneyIn("cents",cls);
   if(o.parcela)h+=`<div class="nota">Parcela ${o.parcela.n} de ${o.parcela.total} de uma compra de ${brl(o.parcela.valorTotal)}. Mudar aqui altera só esta parcela.</div>`;
@@ -1384,7 +1392,7 @@ function shLanc(){
   if(cartaoPar)h+=`<div class="campo"><span>Qual cartão?</span>${chipsSel("origem",cartoes().map(c=>["k:"+c.id,lg(c,"k",16)+" "+esc(c.nome)]),F.origem)}</div>`;
   if(par){const campo=carne?"nParc":"parcelas",n=+F[campo]||2;
     h+=`<div class="campo"><span>${carne?"Quantas parcelas faltam pagar?":"Em quantas vezes?"}</span>${chipsSel(campo,[[2,"2x"],[3,"3x"],[4,"4x"],[5,"5x"],[6,"6x"],[8,"8x"],[10,"10x"],[12,"12x"]],n)}
-      <div class="dois-campos"><label class="campo"><span>Outro número</span><input type="number" inputmode="numeric" min="2" max="120" data-bind="${campo}" data-num="1" value="${n}"></label></div></div>`}
+      <div class="dois-campos"><label class="campo"><span>Outro número</span><input type="number" inputmode="numeric" min="2" max="120" data-bind="${campo}" data-num="1" value="${n}"></label></div></div>`+chipsValorModo(F,n,carne)}
   const ph=modo==="saida"?"ex.: iFood, Uber, mercado":modo==="entrada"?"ex.: salário, bico de sábado":carne?"ex.: Carnê Casas Bahia, empréstimo":cartaoPar?"ex.: celular, geladeira, tênis":"ex.: Aluguel, Luz, Boleto do curso";
   h+=`<label class="campo"><span>${modo==="conta"||carne?"Nome da conta":cartaoPar?"O que comprou?":"Descrição (opcional)"}</span><input data-bind="descricao" value="${esc(F.descricao)}" placeholder="${ph}" maxlength="60" autocomplete="off"></label>`;
   h+=`<div class="campo"><span>Categoria</span>${gridCat(modo==="entrada"?"entrada":"saida",F.categoria)}</div>`+shSub(F);
@@ -1395,7 +1403,8 @@ function shLanc(){
   if(modo==="saida"&&!o.parcela){
     h+=`<div class="campo"><span>Pagou com</span>${chipsSel("origem",origensOps(true),F.origem,true)}${!ed?`<p class="faint small" style="margin:2px 0 0">Não achou seu banco ou cartão? <button class="link" data-act="novaconta">+ Banco</button> · <button class="link" data-act="novocartao">+ Cartão</button></p>`:""}</div>`;
     if(F.origem.startsWith("k:")&&!ed){const n=+F.parcelas;
-      h+=`<div class="campo"><span>Em quantas vezes?</span>${chipsSel("parcelas",[[1,"À vista"],[2,"2x"],[3,"3x"],[4,"4x"],[5,"5x"],[6,"6x"],[10,"10x"],[12,"12x"]],n)}</div>`}
+      h+=`<div class="campo"><span>Em quantas vezes?</span>${chipsSel("parcelas",[[1,"À vista"],[2,"2x"],[3,"3x"],[4,"4x"],[5,"5x"],[6,"6x"],[10,"10x"],[12,"12x"]],n)}</div>`;
+      if(n>1)h+=chipsValorModo(F,n,false)}
   }
   if(modo==="entrada")h+=`<div class="campo"><span>${S.casaModo?"Entrou em qual conta da casa":"Entrou em"}</span>${chipsSel("origem",origensOps(false),F.origem,true)}${!ed?`<p class="faint small" style="margin:2px 0 0"><button class="link" data-act="novaconta">+ Cadastrar banco</button></p>`:""}</div>`;
   const lblData=cartaoPar?"Data da compra":carne?"Vencimento da próxima parcela":modo==="conta"?(F.rec==="mes"?"Próximo vencimento":"Data de vencimento"):"Data";
@@ -1661,7 +1670,7 @@ document.addEventListener("click",async ev=>{
     case "fechar":case "fecharov":fecharSheet();break;
     case "set":{let v=d.v;if(/^\d+$/.test(v)&&["parcelas","nParc"].includes(d.k))v=+v;
       if(d.toggle&&String(S.sh[d.k])===String(v))v="";
-      S.sh[d.k]=v;if(d.k==="emoji")S.sh.cor="";if(d.k==="categoria"){S.sh.sub="";S.sh.novaSubAberta=false}if(d.k==="via"&&v==="cartao"&&!String(S.sh.origem).startsWith("k:")&&cartoes().length)S.sh.origem="k:"+cartoes()[0].id;if(d.k==="modo"){S.sh.categoria="";S.sh.origem=d.v==="entrada"?(contas().length===1?"c:"+contas()[0].id:""):S.sh.origem;if(S.sh.origem.startsWith("k:")&&d.v!=="saida")S.sh.origem="";if(d.v!=="conta"&&S.sh.data>hoje())S.sh.data=hoje()}
+      S.sh[d.k]=v;if(d.k==="emoji")S.sh.cor="";if(d.k==="valorModo")lsSet("valor-modo",v);if(d.k==="categoria"){S.sh.sub="";S.sh.novaSubAberta=false}if(d.k==="via"&&v==="cartao"&&!String(S.sh.origem).startsWith("k:")&&cartoes().length)S.sh.origem="k:"+cartoes()[0].id;if(d.k==="modo"){S.sh.categoria="";S.sh.origem=d.v==="entrada"?(contas().length===1?"c:"+contas()[0].id:""):S.sh.origem;if(S.sh.origem.startsWith("k:")&&d.v!=="saida")S.sh.origem="";if(d.v!=="conta"&&S.sh.data>hoje())S.sh.data=hoje()}
       sheetRender();break}
     case "lsalvar":salvarLanc(!!d.outro);break;
     case "addcatl":{const n=($("#ncat-n").value||"").trim().replace(/\s+/g," "),em=($("#ncat-e").value||"").trim()||"🏷️";if(!n)return toast("Escreva o nome da categoria.");
