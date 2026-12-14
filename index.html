@@ -512,7 +512,7 @@ main.larga>.hz-dev{order:2;grid-column:1/-1}main.larga>.hz-arc{order:2}
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const BRL=new Intl.NumberFormat("pt-BR",{style:"currency",currency:"BRL"});
-const APP_VER=37;
+const APP_VER=38;
 const brl=v=>BRL.format(v||0);
 const brl0=v=>(v<0?"−":"")+"R$ "+Math.round(Math.abs(v)).toLocaleString("pt-BR");
 const r2=v=>Math.round(v*100)/100;
@@ -986,7 +986,7 @@ function vNav(){
   const b=(t,ic,l,badge,ativo)=>`<button data-tab="${t}" aria-current="${ativo??S.tab===t}">${ICON[ic]}<span>${l}</span>${badge?`<span class="badge">${badge}</span>`:""}</button>`;
   const atr=S.carregado?pendentesAgora().filter(x=>x.venc<=hoje()).length:0;
   return `<nav class="nav"><div class="nav-in">
-    ${b("inicio","home","Início")}${b("lista","list","Transações")}
+    ${b("inicio","home","Início")}${b("lista","list","Extrato")}
     ${readOnly()?`<button class="fab" data-act="${S.casaModo?"painel":"voltar"}" aria-label="Voltar" style="background:var(--muted);box-shadow:none">${ICON.users}</button>`:`<button class="fab" data-act="novo" aria-label="Lançar">${ICON.plus}<span class="fab-l">Lançar</span></button>`}
     ${b("contas","bank","Contas")}${b("menu","more","Menu",atr,["menu","pagar","categorias","relatorios","mais","repasses"].includes(S.tab))}
   </div></nav>`;
@@ -1232,7 +1232,7 @@ function vMesPassado(m){
   const ls=doMes(m),t=totais(ls);
   let h=`<section class="card resumo"><div class="lbl">${t.sobra>=0?"Sobrou":"Faltou"} em ${mesCurto(m)}</div><div class="big num">${brl(Math.abs(t.sobra))}</div>
     <div class="formas" style="margin-top:8px"><div class="forma"><span>⬆ Entrou</span><b class="num">${brl(t.e)}</b></div><div class="forma"><span>⬇ Saiu</span><b class="num">${brl(t.s)}</b></div></div>${linhasSaldoMes(m)}</section>`;
-  if(contasNoTotal().length)h+=vExtratoGeral(true);
+  if(contasNoTotal().length)h+=`<button class="btn sec full" data-act="extgeral" style="margin:-4px 0 14px">📄 Ver extrato de ${mesCurto(m)}</button>`;
   h+=`<div class="sec-t" style="margin-top:10px"><span>Relatório de ${mesCurto(m)}</span></div>`;
   h+=vMetasResumo(m,true);
   h+=vInicio("relin");
