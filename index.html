@@ -643,9 +643,9 @@ const temSaldo=c=>c.baseEm!=null||!!c.dataInicial;
 function saldoConta(c){
   if(c.dataInicial){let s=c.saldoInicial||0;for(const l of lancAll()){if(l.data<c.dataInicial||l.data>hoje())continue;s+=efeitoConta(c,l)}return r2(s)}
   if(c.baseEm==null)return null;
-  let s=c.saldoBase||0;
+  let s=c.saldoBase||0;const diaBase=iso(new Date(c.baseEm));
   for(const l of lancAll()){
-    if((l.criadoEm||0)<=c.baseEm||l.data>hoje())continue;
+    if(l.data>hoje()||l.data<diaBase||(l.data===diaBase&&(l.criadoEm||0)<=c.baseEm))continue;
     if(l.tipo==="casamov"){if(l.contaId===c.id)s+=l.sinal*l.valor;continue}
     if(l.tipo==="transf"){if(l.contaId===c.id)s-=l.valor;if(l.contaDestId===c.id)s+=l.valor;continue}
     if(l.contaId!==c.id)continue;
@@ -839,7 +839,7 @@ function vExtrato(c){
   if(s!=null&&S.mes<=mesAtual()){const m=S.mes,ini=mesAdd(m,-1)+"-"+String(diasNoMes(mesAdd(m,-1))).padStart(2,"0"),fimM=m+"-"+String(diasNoMes(m)).padStart(2,"0"),atual=m===mesAtual(),fim=atual?hoje():fimM;
     const antes=c.dataInicial&&ini<c.dataInicial,si=antes?(c.dataInicial<=fimM?c.saldoInicial||0:null):saldoNaData(c,ini),sf=c.dataInicial&&fim<c.dataInicial?null:saldoNaData(c,fim);
     h+=`<div class="formas" style="margin-bottom:8px"><div class="forma"><span>${antes&&si!=null?"Saldo em "+fmtDia(c.dataInicial):"Saldo no início do mês"}</span><b class="num" style="${si<0?"color:var(--out)":""}">${si==null?"—":brl(si)}</b></div><div class="forma"><span>${atual?"Saldo hoje":"Saldo no fim do mês"}</span><b class="num" style="${sf<0?"color:var(--out)":""}">${sf==null?"—":brl(sf)}</b></div></div>`;
-    if(!c.dataInicial&&c.baseEm&&lancAll().some(l=>(l.contaId===id||l.contaDestId===id)&&(l.criadoEm||0)<=c.baseEm&&l.data<=fim))h+=`<p class="faint small" style="margin:-2px 4px 10px">O saldo desta conta foi informado como "saldo de hoje", então lançamentos de antes disso não entram na conta. Para ver o histórico certo mês a mês, use <b>Editar conta › Saldo numa data</b>.</p>`;}
+    if(!c.dataInicial&&c.baseEm&&S.mes<iso(new Date(c.baseEm)).slice(0,7)&&lancAll().some(l=>(l.contaId===id||l.contaDestId===id)&&l.data<=fim))h+=`<p class="faint small" style="margin:-2px 4px 10px">O saldo desta conta foi informado em ${fmtDia(iso(new Date(c.baseEm)))} ("saldo de hoje"). Os meses antes disso são calculados de trás para frente. Para partir do valor que tinha num mês antigo (ex.: julho), use <b>Editar conta › Saldo numa data</b>.</p>`;}
   h+=`<div class="formas" style="margin-bottom:10px"><div class="forma"><span>Entrou na conta</span><b class="num" style="color:var(--in)">${brl(ent)}</b></div><div class="forma"><span>Saiu da conta</span><b class="num">${brl(sai)}</b></div></div>`;
   if(!ls.length)return h+`<div class="card"><p class="muted" style="margin:0">Nenhuma movimentação nesta conta em ${mesCurto(S.mes)}.</p></div>`;
   h+=`<div class="itens">${ls.map(l=>{const sg=sinal(l),tr=l.tipo==="transf",fat=l.tipo==="fatura",cm=l.tipo==="casamov";
