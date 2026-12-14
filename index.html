@@ -1779,7 +1779,12 @@ function shFixa(){
     <div class="acoes"><button class="btn full" data-act="fixasalvar">Salvar</button>
     <button class="btn sec full" data-act="fixaparar">Parar de cobrar a partir de ${mesCurto(F.ref||mesAtual())}</button>
     ${pagas?"":`<button class="btn danger full" data-act="fixaexcluir">Excluir</button>`}</div>
-    <p class="faint small">Mudar o valor vale para os meses que ainda não foram pagos.</p>`;
+    <p class="faint small">Mudar o valor vale para os meses que ainda não foram pagos.</p>
+    ${contas().length>1&&!f.cartaoId?(()=>{const ult=S.lanc.filter(l=>l.fixaId===f.id&&l.contaId).sort((a,b)=>b.data.localeCompare(a.data))[0];if(F.tDe===undefined)F.tDe=ult?.contaId||contas()[0].id;const ops=contas().map(c=>[c.id,lg(c,"c",16)+" "+esc(c.nome)]);
+      return `<details class="mais-det" ${F.tAberto?"open":""}><summary>É uma transferência para outra conta? <span class="faint small">· ex.: guardar na poupança</span></summary>
+      <p class="muted small" style="margin:6px 0 8px">Vira uma <b>transferência automática</b>: sai de A pagar, deixa de contar como despesa e o app lança sozinho todo mês.${pagas?" Os pagamentos já feitos também viram transferência.":""}</p>
+      <div class="campo"><span>Sai de</span>${chipsSel("tDe",ops,F.tDe)}</div><div class="campo"><span>Vai para</span>${chipsSel("tPara",ops,F.tPara||"")}</div>
+      <button class="btn full" data-act="fixaparatransf">🔁 Transformar em transferência automática</button></details>`})():""}`;
 }
 function shPagarItem(){
   const F=S.sh,p=S.pagar.find(x=>x.id===F.id);if(!p)return shHead("Conta");
@@ -1881,7 +1886,7 @@ document.addEventListener("click",async ev=>{
     case "editar":{if(String(d.id).startsWith("cv")){const l=lancAll().find(x=>x.id===d.id);if(l){S.ctx=l.casaId;S.tab="lista";render();scrollTo(0,0)}break}
       if(readOnly())return toast("Só leitura: quem edita é o dono da conta.");const l=S.lanc.find(x=>x.id===d.id);if(l)editarLanc(l);break}
     case "fechar":case "fecharov":fecharSheet();break;
-    case "set":{let v=d.v;if(/^\d+$/.test(v)&&["parcelas","nParc"].includes(d.k))v=+v;
+    case "set":{if(d.k==="tDe"||d.k==="tPara")S.sh.tAberto=true;let v=d.v;if(/^\d+$/.test(v)&&["parcelas","nParc"].includes(d.k))v=+v;
       if(d.toggle&&String(S.sh[d.k])===String(v))v="";
       S.sh[d.k]=v;if(d.k==="emoji")S.sh.cor="";if(d.k==="valorModo")lsSet("valor-modo",v);if(d.k==="categoria"){S.sh.sub="";S.sh.novaSubAberta=false}if(d.k==="via"&&v==="cartao"&&!String(S.sh.origem).startsWith("k:")&&cartoes().length)S.sh.origem="k:"+cartoes()[0].id;if(d.k==="modo"){S.sh.categoria="";S.sh.origem=d.v==="entrada"?(contas().length===1?"c:"+contas()[0].id:""):S.sh.origem;if(S.sh.origem.startsWith("k:")&&d.v!=="saida")S.sh.origem="";if(d.v!=="conta"&&S.sh.data>hoje())S.sh.data=hoje()}
       sheetRender();break}
@@ -1991,6 +1996,12 @@ document.addEventListener("click",async ev=>{
     case "novaconta":abrirSheet({kind:"conta",voltar:S.sh&&S.sh.kind==="lanc"?{...S.sh}:null,nome:"",emoji:"🏦",saldoC:null,logo:"",cor:"",tipo:"corrente",img:""});break;
     case "rend":{if(readOnly())return;abrirSheet({kind:"rend",id:d.id,cents:0,data:hoje(),focarValor:true});break}
     case "rendok":rendOk();break;
+    case "fixaparatransf":{const F=S.sh,f=S.fixas.find(x=>x.id===F.id);if(!f)break;
+      if(!F.tDe||!F.tPara)return erroSh("Escolha de onde sai e para onde vai.");if(F.tDe===F.tPara)return erroSh("Escolha duas contas diferentes.");
+      const uid=S.me.uid,dia=+F.dia||f.dia,valor=F.cents?F.cents/100:f.valor;
+      api.update(uid,"fixas",f.id,{tipo:"transf",contaId:F.tDe,contaDestId:F.tPara,categoria:"Transferência",valor,dia,descricao:(F.descricao||f.descricao||"").trim()}).catch(()=>toast("Não consegui salvar."));
+      for(const l of S.lanc.filter(l=>l.fixaId===f.id))api.update(uid,"lancamentos",l.id,{tipo:"transf",contaId:l.contaId||F.tDe,contaDestId:F.tPara,categoria:"Transferência",sub:"",cartaoId:"",fatura:null,ignorar:false}).catch(e=>console.warn(e));
+      fecharSheet();toast("Pronto: agora é uma transferência automática 🔁");break}
     case "editft":{if(readOnly())return;const f=S.fixas.find(x=>x.id===d.id);if(f)abrirSheet({kind:"ft",id:f.id,cents:Math.round(f.valor*100),dia:f.dia,descricao:f.descricao||""});break}
     case "ftsalvar":{const F=S.sh;if(!(F.cents>0))return erroSh("Coloque o valor.");const dia=+F.dia;if(!(dia>=1&&dia<=31))return erroSh("Dia de 1 a 31.");
       api.update(S.me.uid,"fixas",F.id,{valor:F.cents/100,dia,descricao:(F.descricao||"").trim()}).catch(()=>toast("Não consegui salvar."));fecharSheet();toast("Transferência automática alterada.");break}
