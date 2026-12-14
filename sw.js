@@ -1,4 +1,4 @@
-const C="meubolso-v34";
+const C="meubolso-v35";
 const ARQ=["./","./index.html","./manifest.webmanifest","./icon-192.png","./icon-512.png","./firebase-config.js"];
 self.addEventListener("install",e=>{
   e.waitUntil(caches.open(C).then(c=>Promise.all(ARQ.map(a=>c.add(a).catch(()=>{})))));
@@ -15,6 +15,6 @@ self.addEventListener("fetch",e=>{
     return;
   }
   if(u.origin!==location.origin)return;
-  e.respondWith(fetch(r).then(res=>{if(res.ok){const cp=res.clone();caches.open(C).then(c=>c.put(r,cp))}return res})
+  e.respondWith(fetch(r,{cache:"no-cache"}).then(res=>{if(res.ok){const cp=res.clone();caches.open(C).then(c=>c.put(r,cp))}return res})
     .catch(()=>caches.match(r).then(m=>m||caches.match("./index.html"))));
 });
