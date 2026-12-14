@@ -451,6 +451,18 @@ main.larga>.hz-dev{order:2;grid-column:1/-1}main.larga>.hz-arc{order:2}
 .fech-res{margin-top:10px;font-size:12.5px;opacity:.8}
 .fech2{margin-top:8px;padding-top:8px}.fech .res{font-size:12.5px;opacity:.85}
 .resumo .pct{margin-left:6px;font-size:11px;color:rgba(255,255,255,.8)}.resumo .pct.bom{color:#bff0cf}.resumo .pct.ruim{color:#ffc9b8}
+.rodape{margin-top:14px}.rodape .arc-l{display:flex;justify-content:space-between;gap:10px;padding:5px 0;font-size:14px;white-space:nowrap}.rodape .arc-l.s{color:var(--muted);font-size:13px}.rodape .arc-l.tot{border-top:1px solid rgba(0,0,0,.08);margin-top:6px;padding-top:9px;font-weight:800;font-size:15px}
+.cm{display:grid;gap:8px;margin-bottom:12px}
+.cm-h{margin:0!important;padding:16px 18px}.cm-v{font-family:var(--display);font-size:28px;font-weight:800;margin:2px 0 4px;white-space:nowrap}
+.cm-s{font-size:13px;opacity:.88;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cm-k{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.kc{border-radius:14px;padding:10px 12px;display:flex;flex-direction:column;gap:1px;min-width:0}
+.kl{font-size:12.5px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.kv{font-size:17px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-family:var(--display)}
+.kp{font-size:11.5px;opacity:.8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.kg{background:#E4F3E8;color:#1D5F38}.kr{background:#FBE7E1;color:#8A2D17}.kb{background:#E3EEF9;color:#14457A}.ka{background:#FBF0D9;color:#6B4708}.kn{background:#EFEDE8;color:#3D3A33}.kpu{background:#ECEAFB;color:#3C3489}
+@media(max-width:999px){.cm-k>.kc:last-child:nth-child(odd){grid-column:1/-1}}
+@media(min-width:1000px){.cm{grid-template-columns:minmax(0,1.1fr) minmax(0,2fr);align-items:stretch}.cm-k{grid-template-columns:repeat(3,minmax(0,1fr))}.cm-v{font-size:32px}main.larga.ini2>.hz-sal{grid-column:1/-1}}
 .fab-l{display:none}
 @media(min-width:1000px){
   .top-in,.banner,.ctx,main{max-width:1100px}
@@ -518,7 +530,7 @@ main.larga>.hz-dev{order:2;grid-column:1/-1}main.larga>.hz-arc{order:2}
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const BRL=new Intl.NumberFormat("pt-BR",{style:"currency",currency:"BRL"});
-const APP_VER=41;
+const APP_VER=44;
 const brl=v=>BRL.format(v||0);
 const brl0=v=>(v<0?"−":"")+"R$ "+Math.round(Math.abs(v)).toLocaleString("pt-BR");
 const r2=v=>Math.round(v*100)/100;
@@ -1220,9 +1232,9 @@ function vExtratoGeral(inline){
   const g=new Map();for(const l of [...asc].reverse()){if(!g.has(l.data))g.set(l.data,[]);g.get(l.data).push(l)}
   for(const[d,itens]of g){
     h+=`<div class="dia"><span>${diaNome(d)}${d>hoje()?" · previsto":""}</span></div><div class="itens">`;
-    for(const l of itens){const v=efeitoTotal(l),tr=l.tipo==="transf",fat=l.tipo==="fatura";
+    for(const l of itens){const v=efeitoTotal(l),tr=l.tipo==="transf",fat=l.tipo==="fatura",trI=tr&&Math.abs(v)<0.005;
       const cm=l.tipo==="casamov",nmC=tr?(nomeConta(l.contaId)+" → "+nomeConta(l.contaDestId)):nomeConta(l.contaId)+(cm?" · 🏠 Casa":"");
-      h+=`<button class="item" data-act="editar" data-id="${esc(l.id)}"><span class="ic" style="background:${v>0?"var(--in-soft)":"var(--soft)"}">${tr?"↔️":fat?"💳":emojiDe(l.categoria,l.tipo)}</span><span style="min-width:0"><div class="t">${esc(l.descricao||(tr?"Transferência":fat?"Pagamento de fatura":l.categoria))}${l.previsto?` <span class="tag">🔁 programada</span>`:""}</div><div class="s">${esc(nmC)}${fat||tr||cm?"":" · "+esc(catLabel(l))}</div></span><span class="v num" style="color:${v>0?"var(--in)":v<0?"inherit":"var(--muted)"}">${v>0?"+":v<0?"−":""}${brl(Math.abs(v))}</span></button>`}
+      h+=`<button class="item" data-act="editar" data-id="${esc(l.id)}"><span class="ic" style="background:${v>0?"var(--in-soft)":"var(--soft)"}">${tr?"↔️":fat?"💳":emojiDe(l.categoria,l.tipo)}</span><span style="min-width:0"><div class="t">${esc(l.descricao||(tr?"Transferência":fat?"Pagamento de fatura":l.categoria))}${l.previsto?` <span class="tag">🔁 programada</span>`:""}</div><div class="s">${esc(nmC)}${fat||tr||cm?"":" · "+esc(catLabel(l))}</div></span><span class="v num" style="color:${trI?"var(--muted)":v>0?"var(--in)":"inherit"}">${trI?"↔ "+brl(numV(l.valor)):(v>0?"+":"−")+brl(Math.abs(v))}</span></button>`}
     h+=`</div>${saldoDia.has(d)?`<div class="saldo-dia"><span>Saldo do dia</span><b class="num">${sg(saldoDia.get(d))}</b></div>`:""}`;
   }
   return h;
@@ -1236,36 +1248,34 @@ function vFixasVar(ls){
 }
 function vCardMes(m){
   const cur=m===mesAtual(),fut=m>mesAtual(),ant=mesAdd(m,-1),seg=mesAdd(m,1);
-  const sg=v=>(v<0?"− ":"")+brl(Math.abs(v)),ln=(ic,lbl,v,sinal,extra)=>`<div><span>${ic} ${lbl}</span><b class="num">${sinal==null?sg(v):sinal+" "+brl(Math.abs(v))}${extra||""}</b></div>`;
+  const sg=v=>(v<0?"− ":"")+brl(Math.abs(v));
+  const k=(cls,ic,lbl,v,sinal,sub)=>`<div class="kc ${cls}"><span class="kl">${ic} ${lbl}</span><b class="kv num">${sinal?sinal+" ":""}${brl(Math.abs(v))}</b>${sub?`<span class="kp">${sub}</span>`:""}</div>`;
+  const hero=(lbl,v,subs)=>`<section class="card hero cm-h"><div class="lbl">${lbl}</div><div class="cm-v num">${sg(v)}</div>${subs.filter(Boolean).map(x=>`<div class="cm-s">${x}</div>`).join("")}</section>`;
+  const wrap=(h,ks)=>`<div class="cm">${h}<div class="cm-k">${ks.join("")}</div></div>`;
+  const pc=(p,bom)=>p==null||!isFinite(p)?"":`${p>0?"↑":p<0?"↓":"="} ${Math.abs(p)}% vs ${mesCurto(ant)}`;
   const guard=d=>{const cs=contas().filter(c=>c.foraTotais&&temSaldo(c));if(!cs.length)return null;let t=0;for(const c of cs){if(c.dataInicial&&d<c.dataInicial)continue;const v=d>=hoje()?saldoConta(c):saldoNaData(c,d);if(v!=null)t+=v}return r2(t)};
   if(fut){
     const ini=saldoPrevistoInicio(m),entra=r2(rendaMedia()),c=comprometido(m).total;
-    if(ini==null){const sb=r2(entra-c);return `<section class="card resumo"><div class="lbl">Deve ${sb>=0?"sobrar":"faltar"} em ${mesCurto(m)}</div><div class="big num">${brl(Math.abs(sb))}</div><div class="fech">${ln("⬆","Entra (média dos últimos meses)",entra,"+")}${ln("⬇","Já comprometido",c,"−")}</div></section>`}
-    const fim=r2(ini+entra-c);
-    return `<section class="card resumo"><div class="lbl">Previsto para ficar no fim de ${mesCurto(m)}</div><div class="big num">${sg(fim)}</div>
-      <div class="fech">${ln("🏦","Vem de "+mesCurto(ant)+" (previsto)",ini)}${ln("⬆","Entra (média dos últimos meses)",entra,"+")}${ln("⬇","Já comprometido",c,"−")}</div>
-      <div class="fech-res">Previsão: média do que entrou nos últimos meses e o que já está lançado.</div></section>`;
+    const ks=[k("kg","⬆","Entra",entra,"+","média dos últimos meses"),k("kr","⬇","Já comprometido",c,"−","contas, faturas e parcelas")];
+    if(ini==null){const sb=r2(entra-c);return wrap(hero(`Deve ${sb>=0?"sobrar":"faltar"} em ${mesCurto(m)}`,Math.abs(sb),["Previsão"]),ks)}
+    return wrap(hero(`Previsto para ficar no fim de ${mesCurto(m)}`,r2(ini+entra-c),[`Vem de ${mesCurto(ant)}: ${sg(ini)} (previsto)`]),ks);
   }
   const ateD=cur?hoje():fimDoMes(m),ls=doMes(m).filter(l=>dataOk(l)&&l.data<=ateD),t=totais(ls);
   const ini=saldoTotalEm(fimDoMes(ant)),fim=saldoTotalEm(ateD);
   const dd=String(new Date().getDate()).padStart(2,"0"),la=doMes(ant).filter(l=>!cur||l.data<=ant+"-"+dd),ta=totais(la);
-  const chip=(p,bom)=>p==null||!isFinite(p)?"":`<small class="pct ${p===0?"":(p>0)===bom?"bom":"ruim"}">${p>0?"↑":p<0?"↓":"="}${Math.abs(p)}%</small>`;
-  if(ini==null||fim==null)return `<section class="card resumo"><div class="lbl">${t.sobra>=0?"Sobrou":"Faltou"} ${cur?"até agora":"em "+mesCurto(m)}</div><div class="big num">${brl(Math.abs(t.sobra))}</div>
-    <div class="fech">${ln("⬆","Entrou",t.e,"+",chip(pctVs(t.e,ta.e),true))}${ln("⬇","Saiu",t.s,"−",chip(pctVs(t.s,ta.s),false))}</div>
-    ${readOnly()?"":`<div class="fech-res">Informe o saldo das contas (aba Contas) para ver quanto veio do mês anterior e quanto fica.</div>`}</section>`;
+  const kE=k("kg","⬆","Entrou",t.e,"+",pc(pctVs(t.e,ta.e))),kS=k("kr","⬇","Saiu",t.s,"−",pc(pctVs(t.s,ta.s)));
+  if(ini==null||fim==null)return wrap(hero(`${t.sobra>=0?"Sobrou":"Faltou"} ${cur?"até agora":"em "+mesCurto(m)}`,Math.abs(t.sobra),[readOnly()?"":"Informe o saldo das contas para ver quanto veio e quanto fica"]),[kE,kS]);
   let cart=0,tr=0,casa=0;
   for(const l of ls){if(l.tipo==="saida"&&l.casaId&&!ign(l))casa+=numV(l.valor);else if(l.tipo==="casamov")casa+=efeitoTotal(l);else if(l.tipo==="saida"&&l.cartaoId&&!ign(l))cart+=numV(l.valor);else if(l.tipo==="fatura")cart+=efeitoTotal(l);else if(l.tipo==="transf")tr+=efeitoTotal(l)}
   cart=r2(cart);tr=r2(tr);casa=r2(casa);const out=r2(fim-ini-t.e+t.s-cart-tr-casa);
-  let rows=ln("🏦","Veio de "+mesCurto(ant),ini)+ln("⬆","Entrou",t.e,"+",chip(pctVs(t.e,ta.e),true))+ln("⬇","Saiu (gastos)",t.s,"−",chip(pctVs(t.s,ta.s),false));
-  if(Math.abs(cart)>0.009)rows+=ln("💳","Compras no cartão",cart,cart>0?"+":"−");
-  if(Math.abs(tr)>0.009)rows+=tr<0?ln("↔️","Guardado / transferido",tr,"−"):ln("↔️","Veio de outras contas",tr,"+");
-  if(Math.abs(casa)>0.009)rows+=ln("🏠","Casa (depósitos − sua parte)",casa,casa<0?"−":"+");
-  if(Math.abs(out)>0.009)rows+=ln("🧾",S.casaModo?"Outros (pago direto por moradores, fora dos totais)":"Outros (repasses, fora dos totais)",out,out<0?"−":"+");
-  const g=guard(ateD),pv=cur?saldoPrevistoFimAtual():null;
-  return `<section class="card resumo"><div class="lbl">${cur?"Hoje nas contas":"Ficou para "+mesCurto(seg)}</div><div class="big num">${sg(fim)}</div>
-    <div class="fech">${rows}</div>
-    <div class="fech fech2">${cur&&pv!=null?ln("📅","Previsto no fim do mês",pv):""}${g?ln("🐷","Total guardado (fora do total)",g):""}<div class="res"><span>Resultado do mês (entrou − saiu)</span><b class="num">${t.sobra<0?"− ":"+ "}${brl(Math.abs(t.sobra))}</b></div></div>
-    ${cur?`<div class="fech-res">Comparado com ${mesCurto(ant)} até o dia ${+dd}.</div>`:""}</section>`;
+  const ks=[kE,kS];
+  if(Math.abs(tr)>0.009)ks.push(tr<0?k("kb","↔️","Guardado",tr,"−","transferido"):k("kb","↔️","Veio de outras contas",tr,"+","transferências"));
+  if(Math.abs(cart)>0.009)ks.push(k("ka","💳","Compras no cartão",cart,cart>0?"+":"−",cart>0?"a pagar depois":"faturas pagas"));
+  if(Math.abs(casa)>0.009)ks.push(k("kn","🏠","Casa",casa,casa<0?"−":"+","depósitos − sua parte"));
+  if(Math.abs(out)>0.009)ks.push(k("kn","🧾","Outros",out,out<0?"−":"+",S.casaModo?"pago direto por moradores":"repasses, fora dos totais"));
+  const g=guard(ateD);if(g)ks.push(k("kpu","🐷","Total guardado",g,"","poupança e caixinhas"));
+  const pv=cur?saldoPrevistoFimAtual():null;
+  return wrap(hero(cur?"Hoje nas contas":"Ficou para "+mesCurto(seg),fim,[`Começou ${mesNome(m).split(" ")[0].toLowerCase()} com ${sg(ini)}`,cur&&pv!=null?`Previsto no fim do mês: ${sg(pv)}`:""]),ks);
 }
 function fechamentoMes(m){
   const ids=new Set(contasNoTotal().map(c=>c.id));if(!ids.size)return null;
