@@ -657,7 +657,7 @@ const subsDe=cat=>((perfilAtivo().subs||{})[cat]||[]);
 function tagsDe(){const t=new Set();for(const x of[...S.lanc,...S.fixas,...S.pagar])(x.tags||[]).forEach(g=>t.add(g));return[...t].sort((a,b)=>a.localeCompare(b,"pt-BR"))}
 const parseTags=t=>[...new Set(String(t||"").split(/[,;]/).map(x=>x.trim().replace(/^#/,"")).filter(Boolean))];
 const catLabel=l=>(l.categoria||"")+(l.sub?" › "+l.sub:"");
-const nomeConta=id=>{const c=contaDe(id);return c?c.emoji+" "+c.nome:"?"};
+const nomeConta=id=>{const c=contaDe(id);return c?(c.emoji&&!c.logo?c.emoji+" ":"")+c.nome:"?"};
 function limiteUsado(c){
   const refs=new Set(S.lanc.filter(l=>l.cartaoId===c.id&&l.fatura).map(l=>l.fatura));
   let u=0;for(const r of refs)u+=fatura(c,r).resta;return r2(u);
@@ -666,7 +666,7 @@ function limiteUsado(c){
 function contasDoMes(m){
   const out=[];
   for(const f of S.fixas){
-    if(f.inicio&&m<f.inicio)continue;if(f.fim&&m>f.fim)continue;if(f.cartaoId&&cartaoDe(f.cartaoId))continue;
+    if(f.inicio&&m<f.inicio)continue;if(f.fim&&m>f.fim)continue;if(f.cartaoId&&cartaoDe(f.cartaoId))continue;if(f.tipo==="transf")continue;
     const pago=S.lanc.find(l=>l.fixaId===f.id&&l.ref===m);
     out.push({k:"fixa",id:f.id,ref:m,descricao:f.descricao,categoria:f.categoria,valor:pago?pago.valor:f.valor,venc:diaVenc(m,f.dia),pago,resta:pago?0:f.valor,obj:f});
   }
@@ -834,6 +834,7 @@ function vExtrato(c){
   let h=`<div class="subhead"><button class="x" data-act="fecharsel" aria-label="Voltar">${ICON.left}</button><div><h1 style="display:flex;align-items:center;gap:10px">${lg(c,"c",30)} ${esc(c.nome)}</h1><p>${c.tipo?esc(tipoNome(c.tipo))+" · ":""}Extrato da conta</p></div></div>`;
   h+=`<section class="card resumo hero"><div class="lbl">Saldo agora</div><div class="big num ${s<0?"neg":""}" style="margin-bottom:6px">${s==null?"—":brl(s)}</div>
     ${ro?"":`<div class="row-btns" style="margin-top:4px">${ehRendeConta(c)&&s!=null?`<button class="btn sm hero-btn" data-act="rend" data-id="${esc(id)}">📈 Lançar rendimento</button>`:""}<button class="btn sm hero-btn" data-act="editconta" data-id="${esc(id)}">${s==null?"Informar saldo":ehRendeConta(c)?"Editar conta":"Ajustar saldo ou editar conta"}</button></div>`}</section>`;
+  h+=vFtConta(id);
   h+=vMes();
   if(s!=null&&S.mes<=mesAtual()){const m=S.mes,ini=mesAdd(m,-1)+"-"+String(diasNoMes(mesAdd(m,-1))).padStart(2,"0"),fimM=m+"-"+String(diasNoMes(m)).padStart(2,"0"),atual=m===mesAtual(),fim=atual?hoje():fimM;
     const antes=c.dataInicial&&ini<c.dataInicial,si=antes?(c.dataInicial<=fimM?c.saldoInicial||0:null):saldoNaData(c,ini),sf=c.dataInicial&&fim<c.dataInicial?null:saldoNaData(c,fim);
@@ -1140,10 +1141,15 @@ function fixasCartaoPrevistas(m){
   return out;
 }
 let _fxFeitos=new Set();
+const transfFixas=()=>S.fixas.filter(f=>f.tipo==="transf"&&contaDe(f.contaId)&&contaDe(f.contaDestId));
 function sincFixasCartao(){
   if(readOnly()||!S.carregado)return;const cur=mesAtual(),novos=[];
+  for(const f of transfFixas())
+    for(let i=2;i>=0;i--){const m=mesAdd(cur,-i);if(!fixaAtiva(f,m)||(f.pulados||[]).includes(m))continue;const dt=diaVenc(m,f.dia);if(dt>hoje())continue;
+      const id="ft"+f.id+m.replace("-","");if(_fxFeitos.has(id)||S.lanc.some(l=>l.id===id||(l.fixaId===f.id&&l.ref===m)))continue;
+      _fxFeitos.add(id);novos.push({id,tipo:"transf",valor:f.valor,contaId:f.contaId,contaDestId:f.contaDestId,descricao:f.descricao||"",categoria:"Transferência",data:dt,fixaId:f.id,ref:m,criadoEm:Date.now()})}
   for(const f of fixasCartao()){const c=cartaoDe(f.cartaoId);
-    for(let i=2;i>=0;i--){const m=mesAdd(cur,-i);if(!fixaAtiva(f,m))continue;const dt=diaVenc(m,f.dia);if(dt>hoje())continue;
+    for(let i=2;i>=0;i--){const m=mesAdd(cur,-i);if(!fixaAtiva(f,m)||(f.pulados||[]).includes(m))continue;const dt=diaVenc(m,f.dia);if(dt>hoje())continue;
       const id="fx"+f.id+m.replace("-","");if(_fxFeitos.has(id)||S.lanc.some(l=>l.id===id||(l.fixaId===f.id&&l.ref===m)))continue;
       _fxFeitos.add(id);novos.push({id,tipo:"saida",valor:f.valor,data:dt,descricao:f.descricao,categoria:f.categoria,sub:f.sub||"",tags:[],ignorar:false,contaId:"",cartaoId:c.id,fatura:faturaRef(c,dt),fixaId:f.id,ref:m,criadoEm:Date.now()})}}
   if(novos.length)api.setMany(S.me.uid,"lancamentos",novos).catch(e=>{console.warn(e);novos.forEach(n=>_fxFeitos.delete(n.id))});
@@ -1281,8 +1287,8 @@ function vPagar(){
     if(fe.length)h+=`<div class="sec-t">Pagas</div><div class="itens">${fe.map(x=>linhaPg(x)).join("")}</div>`;
   }else h+=`<div class="card"><p class="muted" style="margin:0">Nenhuma conta em ${mesCurto(m)}.</p></div>`;
   h+=`<div style="height:14px"></div>`+vComprometido();
-  if(S.fixas.length){
-    const at=S.fixas.filter(f=>!f.fim||f.fim>=cur);
+  if(S.fixas.some(f=>f.tipo!=="transf")){
+    const at=S.fixas.filter(f=>f.tipo!=="transf"&&(!f.fim||f.fim>=cur));
     h+=`<section class="card"><h2>Contas fixas (todo mês)</h2><div class="contas-l">${at.map(f=>`<button class="cl" data-act="editfixa" data-id="${esc(f.id)}"><span class="ic">${emojiDe(f.categoria,"saida")}</span><span><b>${esc(f.descricao)}</b><span class="s">todo dia ${f.dia} · ${esc(f.categoria)}</span></span><span class="v num">${brl(f.valor)}</span></button>`).join("")}</div>
       <p class="muted small" style="margin:10px 0 0">Total por mês: <b>${brl(soma(at))}</b></p></section>`;
   }
@@ -1433,7 +1439,7 @@ const origensOps=(comCartao)=>[...contas().map(c=>["c:"+c.id,lg(c,"c",16)+" "+es
 function abrirSheet(sh){if(readOnly()&&!["fatinfo","pago"].includes(sh.kind))return;S.sh=sh;sheetRender(true)}
 function fecharSheet(){document.querySelector(".ov")?.remove();S.sh=null}
 function sheetRender(primeira){
-  const R={rend:shRend,cmenu:shCMenu,cgasto:shCasaForm,cconta:shCasaForm,cdep:shCasaForm,cacerto:shCasaForm,cpagar:shCasaForm,citem:shCItem,cajustes:shCAjustes,imp:shImport,subs:shSubs,catminha:shCatMinha,acomp:shAcomp,reppagar:shRepPagar,repreceber:shRepReceber,cobrar:shCobrar,catg:shCatg,menu:shMenu,lanc:shLanc,pagar:shPagar,pago:shPago,fixa:shFixa,pagaritem:shPagarItem,conta:shConta,cartao:shCartao,fatinfo:shFatura}[S.sh.kind];
+  const R={ft:shFt,rend:shRend,cmenu:shCMenu,cgasto:shCasaForm,cconta:shCasaForm,cdep:shCasaForm,cacerto:shCasaForm,cpagar:shCasaForm,citem:shCItem,cajustes:shCAjustes,imp:shImport,subs:shSubs,catminha:shCatMinha,acomp:shAcomp,reppagar:shRepPagar,repreceber:shRepReceber,cobrar:shCobrar,catg:shCatg,menu:shMenu,lanc:shLanc,pagar:shPagar,pago:shPago,fixa:shFixa,pagaritem:shPagarItem,conta:shConta,cartao:shCartao,fatinfo:shFatura}[S.sh.kind];
   let ov=document.querySelector(".ov"),sc=0;
   if(!ov){ov=document.createElement("div");ov.className="ov";ov.dataset.act="fecharov";ov.innerHTML=`<div class="sheet" role="dialog" aria-modal="true"></div>`;document.body.appendChild(ov)}
   const sh=ov.querySelector(".sheet");sc=sh.scrollTop;
@@ -1511,7 +1517,10 @@ function shTransf(){
   if(contas().length<2)h+=`<div class="nota">Para transferir, cadastre pelo menos duas contas (ex.: o banco e a poupança). <button class="link" data-act="novaconta">+ Cadastrar conta</button></div>`;
   h+=`<div class="campo"><span>Saiu de</span>${chipsSel("de",ops,F.de)}</div><div class="campo"><span>Foi para</span>${chipsSel("para",ops,F.para)}</div>
     <label class="campo"><span>Descrição (opcional)</span><input data-bind="descricao" value="${esc(F.descricao)}" placeholder="ex.: Guardar na poupança, saque" maxlength="60" autocomplete="off"></label>
-    <label class="campo"><span>Data</span><input type="date" data-bind="data" value="${F.data}" max="${hoje()}"></label>
+    ${ed?"":`<div class="campo"><span>Repetir</span>${chipsSel("rec",[["uma","1️⃣ Só esta vez"],["mes","🔁 Todo mês"]],F.rec||"uma")}</div>`}
+    <label class="campo"><span>${F.rec==="mes"?"Primeira transferência":"Data"}</span><input type="date" data-bind="data" value="${F.data}" ${F.rec==="mes"?"":`max="${hoje()}"`}></label>
+    ${F.rec==="mes"?`<p class="faint small" style="margin:-4px 0 8px">O app lança sozinho todo mês nesse dia, sem precisar tocar em nada. Para mudar ou parar, abra a conta de onde sai.</p>`:""}
+    ${ed&&F.orig?.fixaId&&S.fixas.some(f=>f.id===F.orig.fixaId)?`<div class="nota">🔁 Faz parte de uma transferência automática. <button class="link" data-act="editft" data-id="${esc(F.orig.fixaId)}">Mudar ou parar</button></div>`:""}
     <p class="faint small" style="margin:0">Transferência não conta como gasto nem como entrada. Só muda o saldo das duas contas.</p><div class="erro" id="sherro" hidden></div>`;
   h+=ed?`<div class="acoes dois"><button class="btn danger" data-act="lexcluir">Excluir</button><button class="btn" data-act="lsalvar">Salvar</button></div>`:`<div class="acoes"><button class="btn full" data-act="lsalvar">Salvar</button></div>`;
   return h;
@@ -1597,6 +1606,10 @@ function origemCampos(o){if(!o)return{contaId:"",cartaoId:""};const[t,id]=o.spli
 function salvarTransf(){
   const F=S.sh;if(!(F.cents>0))return erroSh("Coloque o valor.");
   if(!F.de||!F.para)return erroSh("Escolha de onde saiu e para onde foi.");if(F.de===F.para)return erroSh("Escolha duas contas diferentes.");
+  if(!F.id&&F.rec==="mes"){
+    api.add(S.me.uid,"fixas",{tipo:"transf",descricao:(F.descricao||"").trim()||"Transferência automática",categoria:"Transferência",valor:F.cents/100,dia:+F.data.slice(8),inicio:F.data.slice(0,7),contaId:F.de,contaDestId:F.para,criadoEm:Date.now()}).catch(()=>toast("Não consegui salvar. Confira a internet."));
+    fecharSheet();toast("Transferência automática criada 🔁");return;
+  }
   const l={tipo:"transf",valor:F.cents/100,contaId:F.de,contaDestId:F.para,descricao:(F.descricao||"").trim(),categoria:"Transferência",data:F.data,criadoEm:F.criadoEm||Date.now()};
   (F.id?api.update(S.me.uid,"lancamentos",F.id,l):api.add(S.me.uid,"lancamentos",l)).catch(()=>toast("Não consegui salvar. Confira a internet."));
   if(F.data.slice(0,7)!==S.mes)S.mes=F.data.slice(0,7);
@@ -1659,6 +1672,7 @@ async function salvarLanc(outro){
 }
 function excluirLanc(){
   const o=S.sh.orig,uid=S.me.uid;
+  {const f=o&&o.fixaId&&S.fixas.find(x=>x.id===o.fixaId);if(f&&(f.tipo==="transf"||f.cartaoId)&&o.ref){const pl=[...new Set([...(f.pulados||[]),o.ref])];f.pulados=pl;api.update(uid,"fixas",f.id,{pulados:pl}).catch(e=>console.warn(e))}}
   const ids=o.parcela?S.lanc.filter(l=>l.parcela?.grupo===o.parcela.grupo).map(l=>l.id):[o.id];
   api.removeMany(uid,"lancamentos",ids).catch(()=>toast("Não consegui excluir."));
   if(o.repG&&repOn())apagarRepAbertos(o.repG).catch(e=>console.warn(e));
@@ -1738,6 +1752,21 @@ function shFatura(){
   if(f.pagos.length)h+=`<div class="sec-t">Pagamentos</div><div class="mini-lista">${f.pagos.map(l=>`<div><span>${fmtDia(l.data)} · ${esc(origemNome(l)||"")}</span><span>${brl(l.valor)} ${readOnly()?"":`<button class="link" data-act="desfazer" data-lid="${esc(l.id)}">desfazer</button>`}</span></div>`).join("")}</div>`;
   if(!readOnly()&&f.resta>0.009)h+=`<div class="acoes"><button class="btn full" data-act="pagar" data-k="fatura" data-id="${esc(c.id)}" data-ref="${ref}">Paguei esta fatura</button></div>`;
   return h;
+}
+function shFt(){
+  const F=S.sh,f=S.fixas.find(x=>x.id===F.id);if(!f)return shHead("Transferência automática");
+  let h=shHead("🔁 Transferência automática");
+  h+=`<p class="muted" style="margin:0 0 10px;text-align:center">${lg(contaDe(f.contaId)||{},"c",16)} ${esc(contaDe(f.contaId)?.nome||"?")} → ${lg(contaDe(f.contaDestId)||{},"c",16)} ${esc(contaDe(f.contaDestId)?.nome||"?")}</p>`;
+  h+=moneyIn("cents","p");
+  h+=`<div class="dois-campos"><label class="campo"><span>Todo dia</span><input type="number" inputmode="numeric" min="1" max="31" data-bind="dia" data-num="1" value="${F.dia}"></label></div>
+    <label class="campo"><span>Descrição</span><input data-bind="descricao" value="${esc(F.descricao)}" maxlength="60"></label>
+    <p class="faint small" style="margin:0">A mudança vale para os próximos meses. As transferências já lançadas continuam como estão.</p><div class="erro" id="sherro" hidden></div>
+    <div class="acoes dois"><button class="btn danger" data-act="ftparar">Parar</button><button class="btn" data-act="ftsalvar">Salvar</button></div>`;
+  return h;
+}
+function vFtConta(id){
+  const fs=transfFixas().filter(f=>(f.contaId===id||f.contaDestId===id)&&(!f.fim||f.fim>=mesAtual()));if(!fs.length)return"";
+  return `<section class="card" style="padding:14px 16px"><h2 style="margin-bottom:6px">🔁 Transferências automáticas</h2>${fs.map(f=>`<button class="arc-l" style="all:unset;cursor:pointer;display:flex;justify-content:space-between;gap:10px;width:100%;padding:6px 0;font-weight:600" data-act="editft" data-id="${esc(f.id)}"><span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${f.contaId===id?"para "+esc(nomeConta(f.contaDestId)):"de "+esc(nomeConta(f.contaId))} · todo dia ${f.dia}</span><b class="num">${f.contaId===id?"−":"+"} ${brl(f.valor)}</b></button>`).join("")}${readOnly()?"":`<p class="faint small" style="margin:6px 0 0">Toque para mudar o valor ou parar.</p>`}</section>`;
 }
 function shFixa(){
   const F=S.sh,f=S.fixas.find(x=>x.id===F.id);if(!f)return shHead("Conta fixa");
@@ -1962,6 +1991,11 @@ document.addEventListener("click",async ev=>{
     case "novaconta":abrirSheet({kind:"conta",voltar:S.sh&&S.sh.kind==="lanc"?{...S.sh}:null,nome:"",emoji:"🏦",saldoC:null,logo:"",cor:"",tipo:"corrente",img:""});break;
     case "rend":{if(readOnly())return;abrirSheet({kind:"rend",id:d.id,cents:0,data:hoje(),focarValor:true});break}
     case "rendok":rendOk();break;
+    case "editft":{if(readOnly())return;const f=S.fixas.find(x=>x.id===d.id);if(f)abrirSheet({kind:"ft",id:f.id,cents:Math.round(f.valor*100),dia:f.dia,descricao:f.descricao||""});break}
+    case "ftsalvar":{const F=S.sh;if(!(F.cents>0))return erroSh("Coloque o valor.");const dia=+F.dia;if(!(dia>=1&&dia<=31))return erroSh("Dia de 1 a 31.");
+      api.update(S.me.uid,"fixas",F.id,{valor:F.cents/100,dia,descricao:(F.descricao||"").trim()}).catch(()=>toast("Não consegui salvar."));fecharSheet();toast("Transferência automática alterada.");break}
+    case "ftparar":if(confirmar(el,"Toque de novo para parar")){const f=S.fixas.find(x=>x.id===S.sh.id);const feita=S.lanc.some(l=>l.fixaId===f.id&&l.ref===mesAtual());
+      api.update(S.me.uid,"fixas",f.id,{fim:feita?mesAtual():mesAdd(mesAtual(),-1)}).catch(()=>toast("Não consegui salvar."));fecharSheet();toast("Parada. As já feitas continuam no extrato.");}break;
     case "editconta":{if(readOnly())return;const c=contaDe(d.id);if(c)abrirSheet({kind:"conta",id:c.id,nome:c.nome,emoji:c.emoji,saldoC:null,logo:c.logo||"",cor:c.cor||"",tipo:c.tipo||"",img:c.img||"",saldoModo:c.dataInicial?"data":"hoje",dataIni:c.dataInicial||"",saldoIniC:c.dataInicial?Math.round((c.saldoInicial||0)*100):null,foraTotais:!!c.foraTotais});break}
     case "contasalvar":salvarConta();break;
     case "contaexcluir":if(confirmar(el)){S.perfil.contas=(S.perfil.contas||CONTAS_PADRAO).filter(c=>c.id!==S.sh.id);await salvarPerfil();fecharSheet();toast("Conta excluída. Os lançamentos continuam.");render()}break;
@@ -2050,7 +2084,7 @@ function baixarCSV(){
     const tipo=l.tipo==="entrada"?"Entrada":l.tipo==="fatura"?"Pagamento de fatura":l.tipo==="transf"?"Transferência":"Gasto";
     L.push([tipo,dBR(l.data),vBR(l.valor),l.descricao||"",l.tipo==="transf"||l.tipo==="fatura"?"":l.categoria,l.sub||"",nc(l.contaId),l.tipo==="transf"?nc(l.contaDestId):"",nk(l.cartaoId),l.parcela?l.parcela.n:"",l.parcela?l.parcela.total:"",l.fatura||(l.tipo==="fatura"?l.ref:""),(l.tags||[]).join(", "),l.ignorar?"sim":"","","","",""]);
   });
-  for(const f of S.fixas)L.push(["Conta fixa",dBR(diaVenc(f.inicio||mesAtual(),f.dia)),vBR(f.valor),f.descricao,f.categoria,f.sub||"","","","","","","",(f.tags||[]).join(", "),f.ignorar?"sim":"","","","",""]);
+  for(const f of S.fixas.filter(f=>f.tipo!=="transf"))L.push(["Conta fixa",dBR(diaVenc(f.inicio||mesAtual(),f.dia)),vBR(f.valor),f.descricao,f.categoria,f.sub||"","","","","","","",(f.tags||[]).join(", "),f.ignorar?"sim":"","","","",""]);
   for(const x of S.pagar){const pg=S.lanc.find(l=>l.pagarId===x.id);L.push(["Conta a pagar",dBR(x.vencimento),vBR(x.valor),x.descricao,x.categoria,x.sub||"",pg?nc(pg.contaId):"","","",x.total>1?x.n:"",x.total>1?x.total:"","",(x.tags||[]).join(", "),x.ignorar?"sim":"",pg?dBR(pg.data):"","","",""])}
   baixarArquivo("meu-bolso-"+(primeiroNome(p.nome)||"conta").toLowerCase()+"-"+hoje()+".csv",csvDe(L));
 }
