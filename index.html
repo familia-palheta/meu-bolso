@@ -425,6 +425,25 @@ main.larga>.hz-dev{order:2;grid-column:1/-1}main.larga>.hz-arc{order:2}
 .saldo-enc{display:flex;flex-direction:column;gap:4px;margin-top:10px;padding-top:10px;border-top:1px dashed color-mix(in srgb,currentColor 25%,transparent);font-size:13.5px}
 .saldo-enc>div{display:flex;justify-content:space-between;gap:10px;white-space:nowrap}
 .saldo-enc span{opacity:.8;overflow:hidden;text-overflow:ellipsis}
+.saldo3{cursor:pointer}
+.s3{display:flex;flex-direction:column;gap:2px;margin:6px 0 4px;border-left:2px solid rgba(255,255,255,.35);padding-left:12px}
+.s3-l{display:flex;justify-content:space-between;align-items:baseline;gap:10px;white-space:nowrap;font-size:14px}
+.s3-l span{opacity:.85;overflow:hidden;text-overflow:ellipsis}
+.s3-l.hoje{margin:4px 0}.s3-l.hoje .big{font-size:30px;font-family:var(--display,inherit)}
+.s3-ver{font-size:13px;font-weight:700;opacity:.9;margin-top:6px}
+.r3s{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.r3{background:var(--soft);border-radius:12px;padding:10px;min-width:0;display:flex;flex-direction:column;gap:2px}
+.r3>span{font-size:12.5px;color:var(--muted);font-weight:600}
+.r3>b{font-size:15.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media(max-width:560px){.r3s{grid-template-columns:1fr;gap:6px}.r3{flex-direction:row;align-items:center;gap:10px;padding:9px 12px}.r3>span{flex:1}.r3>b{font-size:16px}.r3>.pct{min-width:48px;text-align:right}}
+.pct{font-size:11.5px;font-weight:700;color:var(--muted);white-space:nowrap}.pct.bom{color:var(--in)}.pct.ruim{color:var(--out)}
+.ext3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.ext3>div{display:flex;flex-direction:column;gap:2px;min-width:0}.ext3>div:nth-child(2){text-align:center}.ext3>div:last-child{text-align:right}
+.ext3 span{font-size:12px;color:var(--muted);font-weight:600}.ext3 b{font-size:15px;white-space:nowrap}
+.saldo-dia{display:flex;justify-content:space-between;font-size:13px;color:var(--muted);padding:2px 14px 12px;font-weight:600}
+.fv-bar{display:flex;height:10px;border-radius:6px;overflow:hidden;margin-bottom:10px;background:var(--soft)}
+.dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:4px}
+@media(min-width:1000px){main.larga.ini2>.hz-sal{order:1}main.larga.ini2>.hz-res{order:2}main.larga.ini2>.hz-pag{order:3;grid-column:auto}main.larga.ini2>.hz-com{order:4;grid-column:auto}main.larga.ini2>.hz-dev{order:5;grid-column:auto}main.larga.ini2>.hz-arc{order:6}main.larga.ini2>.hz-met{order:7}main.larga.ini2>.hz-col{order:8;grid-column:1/-1}main.larga.ini2>.hub-hello{order:0}}
 .fab-l{display:none}
 @media(min-width:1000px){
   .top-in,.banner,.ctx,main{max-width:1100px}
@@ -492,7 +511,7 @@ main.larga>.hz-dev{order:2;grid-column:1/-1}main.larga>.hz-arc{order:2}
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const BRL=new Intl.NumberFormat("pt-BR",{style:"currency",currency:"BRL"});
-const APP_VER=35;
+const APP_VER=36;
 const brl=v=>BRL.format(v||0);
 const brl0=v=>(v<0?"−":"")+"R$ "+Math.round(Math.abs(v)).toLocaleString("pt-BR");
 const r2=v=>Math.round(v*100)/100;
@@ -733,9 +752,9 @@ function render(){
   if(emCasa&&casaRO())h+=`<div class="banner"><div><span>Vendo <b>${esc(emCasa.nome)}</b> · só leitura</span><button data-act="painel">Voltar ao painel</button></div></div>`;
   if(!verOutro()&&!hub&&S.casas.length)h+=vCtx();
   const v=({inicio:()=>vInicio("home"),lista:vLista,contas:vContas,menu:vMenu,pagar:()=>vSubM("pagar")+(repOn()?vDever():"")+vPagar(),repasses:()=>vSubM("repasses")+vRepasses(),categorias:()=>vSubM("categorias")+vCategorias(),relatorios:()=>vSubM("relatorios")+vInicio("rel"),familia:vFamilia,mais:()=>vSubM("mais")+vMais()}[S.tab]||(()=>vInicio("home")));
-  const larga=!hub&&S.tab==="inicio";const grade=!hub&&["repasses","relatorios","categorias","mais","menu"].includes(S.tab);
+  if(S.tab!=="inicio")S.extGeral=false;const ini2=!hub&&S.tab==="inicio"&&!S.extGeral&&S.mes===mesAtual();const larga=!hub&&S.tab==="inicio"&&!S.extGeral;const grade=!hub&&["repasses","relatorios","categorias","mais","menu"].includes(S.tab);
   document.body.classList.toggle("comnav",!hub);
-  h+=`<main class="${larga?"larga":grade?"grade":""}${S.casaModo?" casa":""}">${hub||S.carregado?v():'<div class="load">Carregando…</div>'}</main>`;
+  h+=`<main class="${larga?"larga":grade?"grade":""}${ini2?" ini2":""}${S.casaModo?" casa":""}">${hub||S.carregado?v():'<div class="load">Carregando…</div>'}</main>`;
   if(!hub)h+=vNav();
   app.innerHTML=h;
   if(S.tab==="familia")carregarFamilia();
@@ -816,8 +835,8 @@ function vContas(){
   if(aba==="contas"){
     const cs=contas(),com=contasNoTotal(),tot=r2(soma(com,c=>saldoConta(c))),fora=cs.filter(c=>c.foraTotais&&temSaldo(c)),vf=r2(soma(fora,c=>saldoConta(c)));
     h+=`<section class="card resumo hero" style="margin-top:4px"><div class="lbl">Saldo total</div><div class="big num ${tot<0?"neg":""}" style="margin-bottom:4px">${com.length?brl(tot):"—"}</div><div class="meter-txt">${cs.length} conta${cs.length>1?"s":""}${cs.filter(c=>!temSaldo(c)).length?` · ${cs.filter(c=>!temSaldo(c)).length} sem saldo informado`:""}</div>${fora.length?`<div class="hero-row"><span>🐷 Guardado fora do total</span><b class="num">${brl(vf)}</b></div>`:""}</section>`;
-    h+=`<div class="itens">${cs.map(c=>{const s=saldoConta(c),m=doMes(mesAtual()).filter(l=>l.contaId===c.id||l.contaDestId===c.id).length;
-      return `<button class="item" data-act="abrirconta" data-id="${esc(c.id)}"><span class="ic" style="background:transparent">${lg(c,"c",38)}</span><span style="min-width:0"><div class="t">${esc(c.nome)}</div><div class="s">${c.tipo?esc(tipoNome(c.tipo))+" · ":""}${c.foraTotais?"fora do total · ":""}${s==null?"saldo não informado":m+" movimentaç"+(m===1?"ão":"ões")+" este mês"}</div></span><span class="v num" style="color:${s<0?"var(--out)":"inherit"}">${s==null?"—":brl(s)}</span></button>`}).join("")}</div>`;
+    h+=`<div class="itens">${cs.map(c=>{const s=saldoConta(c),m=doMes(mesAtual()).filter(l=>l.contaId===c.id||l.contaDestId===c.id).length,es=entSaiConta(c,mesAtual()),pvC=previstoConta(c);
+      return `<button class="item" data-act="abrirconta" data-id="${esc(c.id)}"><span class="ic" style="background:transparent">${lg(c,"c",38)}</span><span style="min-width:0"><div class="t">${esc(c.nome)}</div><div class="s">${c.tipo?esc(tipoNome(c.tipo))+" · ":""}${c.foraTotais?"fora do total · ":""}${s==null?"saldo não informado":m?`<span style="color:var(--in)">+${brl0(es.e)}</span> · −${brl0(es.s)} em ${mesCurto(mesAtual())}`:"sem movimento este mês"}</div></span><span class="v num" style="color:${s<0?"var(--out)":"inherit"};text-align:right">${s==null?"—":brl(s)}${s!=null&&pvC!=null&&Math.abs(pvC-s)>0.009?`<small style="display:block;font-weight:500;font-size:11.5px;color:var(--muted)">fim do mês ${brl(pvC)}</small>`:""}</span></button>`}).join("")}</div>`;
     if(!ro)h+=`<div style="height:12px"></div><button class="btn sec full" data-act="novaconta">+ Conta do banco ou carteira</button>`;
   }else{
     const ks=cartoes();
@@ -975,6 +994,7 @@ function vNav(){
 const hz=(k,x)=>x?`<div class="hz hz-${k}">${x}</div>`:"";
 function vInicio(mode){
   mode=mode||"home";const home=mode==="home",rel=mode==="rel";
+  if(home&&S.extGeral)return vExtratoGeral();
   if(home&&S.mes>mesAtual())return vMes("mes",12)+vPrevisao(S.mes);
   if(home&&S.mes<mesAtual())return vMes("mes",12)+vMesPassado(S.mes);
   const ls=doMes(S.mes),ro=readOnly(),cur=S.mes===mesAtual();
@@ -988,6 +1008,7 @@ function vInicio(mode){
   const pend=cur?pendentesAgora():[];
   const faltaContas=r2(soma(pend.filter(x=>x.k!=="fatura"),x=>x.resta));
 
+  if(home&&cur)return vInicioHoje(ls,t,pend);
   let h=home?vMes("mes",12)+vHero():vMes();
   const rsm=`<section class="card resumo">
     <div class="lbl">${t.sobra>=0?"Sobrou":"Faltou"} ${cur?"até agora":"no mês"}</div>
@@ -1041,7 +1062,7 @@ function vInicio(mode){
   if(tg.size)h+=`<section class="card"><h2>Por tag</h2><div class="contas-l">${[...tg].sort((a,b)=>(b[1].s+b[1].e)-(a[1].s+a[1].e)).map(([t,o])=>`<button class="cl" data-act="vertag" data-v="${esc(t)}"><span class="ic" style="background:var(--blue-soft);color:var(--blue);font-weight:800">#</span><span><b>${esc(t)}</b><span class="s">${[o.s?"saiu "+brl0(o.s):"",o.e?"entrou "+brl0(o.e):""].filter(Boolean).join(" · ")}</span></span>${ICON.right}</button>`).join("")}</div><p class="faint small" style="margin:8px 0 0">Inclui lançamentos marcados como fora dos totais.</p></section>`;
   const ent=porCat(ls,"entrada");
   if(ent.length)h+=`<section class="card"><h2>De onde veio</h2><div class="cats">${ent.map(([c,v])=>`<div class="cat" style="cursor:default"><span class="ic" style="background:var(--in-soft)">${emojiDe(c,"entrada")}</span><span class="nm"><span>${esc(c)}</span></span><span class="vl num" style="color:var(--in)">${brl(v)}</span><span class="bar"><i style="width:${Math.max(v/t.e*100,2)}%;background:var(--in)"></i></span></div>`).join("")}</div></section>`;
-  h+=vJuros()+vRitmo()+vGrafico()+vCatTempo()+vSaldoEvo();
+  h+=vFixasVar(ls)+vJuros()+vRitmo()+vGrafico()+vCatTempo()+vSaldoEvo();
   return h;
 }
 
@@ -1134,13 +1155,85 @@ function saldoPrevistoInicio(m){
   for(let k=mesAdd(mesAtual(),1);k<m;k=mesAdd(k,1))v+=renda-comprometido(k).total;
   return r2(v);
 }
+function entSaiConta(c,m){let e=0,s=0;for(const l of doMes(m)){if(!dataOk(l)||l.data>hoje())continue;const v=efeitoConta(c,l);if(v>0)e+=v;else s-=v}return{e:r2(e),s:r2(s)}}
+function previstoConta(c){const s=saldoConta(c);if(s==null)return null;let v=s;const fim=fimDoMes(mesAtual());for(const l of[...lancAll(),...transfPrevistas(mesAtual())])if(dataOk(l)&&l.data>hoje()&&l.data<=fim)v+=efeitoConta(c,l);return r2(v)}
+function efeitoTotal(l){let v=0;for(const c of contasNoTotal())v+=efeitoConta(c,l);return r2(v)}
+function saldoPrevistoFimAtual(){
+  const hj=saldoTotalEm(hoje());if(hj==null)return null;const fim=fimDoMes(mesAtual());
+  let v=hj;for(const l of[...lancAll(),...transfPrevistas(mesAtual())])if(dataOk(l)&&l.data>hoje()&&l.data<=fim)v+=efeitoTotal(l);
+  v-=soma(pendentesAgora(),x=>x.resta);
+  if(repOn())v+=soma(repProxAReceber());
+  return r2(v);
+}
+function pctVs(a,b){if(!(b>0))return null;return Math.round((a-b)/b*100)}
+function chipPct(p,bomSubir){if(p==null||!isFinite(p))return"";const bom=p===0?null:(p>0)===bomSubir;return `<span class="pct ${bom==null?"":bom?"bom":"ruim"}">${p>0?"↑":p<0?"↓":"="} ${Math.abs(p)}%</span>`}
+function vSaldo3(){
+  const ant=mesAdd(mesAtual(),-1),ini=saldoTotalEm(fimDoMes(ant)),hj=saldoTotalEm(hoje()),pv=saldoPrevistoFimAtual(),ro=readOnly();
+  if(hj==null)return `<section class="card"><div class="lbl" style="margin-bottom:6px">Saldo nas contas</div><p class="muted" style="margin:0 0 10px">Informe o saldo das suas contas para ver quanto tem, com quanto começou o mês e quanto deve sobrar.</p>${ro?"":`<button class="btn sec sm" data-act="ircontas">Ir para Contas</button>`}</section>`;
+  const sg=v=>(v<0?"− ":"")+brl(Math.abs(v));
+  return `<section class="card hero saldo3" data-act="extgeral" role="button" tabindex="0">
+    <div class="lbl">Saldo nas contas</div>
+    <div class="s3">
+      <div class="s3-l"><span>Começou ${mesNome(mesAtual()).split(" ")[0].toLowerCase()} com</span><b class="num">${ini==null?"—":sg(ini)}</b></div>
+      <div class="s3-l hoje"><span>Hoje</span><b class="num big">${sg(hj)}</b></div>
+      <div class="s3-l"><span>Previsto no fim do mês</span><b class="num">${pv==null?"—":sg(pv)}</b></div>
+    </div>
+    <div class="s3-ver">Ver extrato do mês ›</div></section>`;
+}
+function vResumo3(ls,t){
+  const dd=String(new Date().getDate()).padStart(2,"0"),ant=mesAdd(mesAtual(),-1),la=doMes(ant).filter(l=>l.data<=ant+"-"+dd),ta=totais(la);
+  const it=(lbl,v,cor,p,bom)=>`<div class="r3"><span>${lbl}</span><b class="num" style="${cor?"color:"+cor:""}">${(v<0?"− ":"")+brl(Math.abs(v))}</b>${chipPct(p,bom)}</div>`;
+  return `<section class="card"><div class="lbl" style="margin-bottom:8px">Este mês<span class="faint small" style="font-weight:400"> · comparado com ${mesCurto(ant)} até o dia ${+dd}</span></div>
+    <div class="r3s">${it("Entrou",t.e,"var(--in)",pctVs(t.e,ta.e),true)}${it("Saiu",t.s,"",pctVs(t.s,ta.s),false)}${it(t.sobra>=0?"Sobrou":"Faltou",t.sobra,t.sobra<0?"var(--out)":"",ta.sobra>0?pctVs(t.sobra,ta.sobra):null,true)}</div></section>`;
+}
+function vInicioHoje(ls,t,pend){
+  let h=vMes("mes",12);
+  if(S.casaModo){const c=casaAtual();h+=`<div class="hub-hello" style="margin-bottom:10px"><span class="eyebrow">🏠 Casa${casaRO()?" · só leitura":""}</span><h1 style="font-size:24px">${esc(c.nome)}</h1><p>${esc(membrosDe(c).map(m=>primeiroNome(m.nome)).join(" e "))}</p></div>`}
+  h+=hz("sal",vSaldo3())+hz("res",vResumo3(ls,t));
+  const lista=pend.slice(0,4);
+  if(pend.length)h+=hz("pag",`<section class="card" style="padding:16px 4px 6px"><h2 style="padding:0 14px">A pagar <button class="link" data-tab="pagar">Ver tudo</button></h2><div>${lista.map(x=>linhaPg(x)).join("")}</div>
+    ${pend.length>4?`<p class="muted small" style="margin:4px 14px 10px">+ ${pend.length-4} conta${pend.length-4>1?"s":""} · ${brl(soma(pend.slice(4),x=>x.resta))}</p>`:""}</section>`);
+  else if(S.fixas.length||S.pagar.length||cartoes().length)h+=hz("pag",`<section class="card"><h2>A pagar</h2><p class="muted" style="margin:0">✅ Todas as contas deste mês estão pagas.</p></section>`);
+  h+=hz("com",vComprometido());
+  h+=(repOn()?hz("dev",vDever(diaVenc(mesAdd(mesAtual(),1),31)))+hz("arc",vReceberResumo()):"")+hz("met",vMetasResumo(mesAtual()))+(S.casaModo?hz("col",vColocou()):"");
+  return h;
+}
+function vExtratoGeral(){
+  const m=S.mes,cur=m===mesAtual(),fut=m>mesAtual(),ids=new Set(contasNoTotal().map(c=>c.id));
+  const ant=mesAdd(m,-1),ini=saldoTotalEm(fimDoMes(ant));
+  let h=`<div class="subhead"><button class="x" data-act="extfechar" aria-label="Voltar">${ICON.left}</button><div><h1>Extrato</h1><p>Todas as contas que contam no saldo</p></div></div>`+vMes("mes",12);
+  const ls=[...doMes(m),...(m>=mesAtual()?transfPrevistas(m):[])].filter(l=>dataOk(l)&&(ids.has(l.contaId)||ids.has(l.contaDestId))).filter(l=>Math.abs(efeitoTotal(l))>0.004||l.tipo==="transf");
+  const asc=[...ls].sort((a,b)=>a.data.localeCompare(b.data)||(a.criadoEm||0)-(b.criadoEm||0));
+  const saldoDia=new Map();let run=ini;
+  if(run!=null)for(const l of asc){run=r2(run+efeitoTotal(l));saldoDia.set(l.data,run)}
+  const fimV=run,hj=cur?saldoTotalEm(hoje()):null,pv=cur?saldoPrevistoFimAtual():null;
+  const sg=v=>v==null?"—":(v<0?"− ":"")+brl(Math.abs(v));
+  h+=`<section class="card"><div class="ext3"><div><span>Inicial</span><b class="num">${sg(ini)}</b></div><div><span>${cur?"Hoje":fut?"Previsto":"Final"}</span><b class="num">${sg(cur?hj:fimV)}</b></div><div><span>${cur?"Previsto":"Entrou − saiu"}</span><b class="num">${cur?sg(pv):sg(ini==null||fimV==null?null:r2(fimV-ini))}</b></div></div></section>`;
+  if(!ls.length)return h+`<div class="card"><p class="muted" style="margin:0">Nenhuma movimentação nas contas em ${mesCurto(m)}.</p></div>`;
+  const g=new Map();for(const l of [...asc].reverse()){if(!g.has(l.data))g.set(l.data,[]);g.get(l.data).push(l)}
+  for(const[d,itens]of g){
+    h+=`<div class="dia"><span>${diaNome(d)}${d>hoje()?" · previsto":""}</span></div><div class="itens">`;
+    for(const l of itens){const v=efeitoTotal(l),tr=l.tipo==="transf",fat=l.tipo==="fatura";
+      const cm=l.tipo==="casamov",nmC=tr?(nomeConta(l.contaId)+" → "+nomeConta(l.contaDestId)):nomeConta(l.contaId)+(cm?" · 🏠 Casa":"");
+      h+=`<button class="item" data-act="editar" data-id="${esc(l.id)}"><span class="ic" style="background:${v>0?"var(--in-soft)":"var(--soft)"}">${tr?"↔️":fat?"💳":emojiDe(l.categoria,l.tipo)}</span><span style="min-width:0"><div class="t">${esc(l.descricao||(tr?"Transferência":fat?"Pagamento de fatura":l.categoria))}${l.previsto?` <span class="tag">🔁 programada</span>`:""}</div><div class="s">${esc(nmC)}${fat||tr||cm?"":" · "+esc(catLabel(l))}</div></span><span class="v num" style="color:${v>0?"var(--in)":v<0?"inherit":"var(--muted)"}">${v>0?"+":v<0?"−":""}${brl(Math.abs(v))}</span></button>`}
+    h+=`</div>${saldoDia.has(d)?`<div class="saldo-dia"><span>Saldo do dia</span><b class="num">${sg(saldoDia.get(d))}</b></div>`:""}`;
+  }
+  return h;
+}
+function vFixasVar(ls){
+  const sa=ls.filter(l=>l.tipo==="saida"&&!ign(l));if(!sa.length)return"";
+  const fx=r2(soma(sa.filter(l=>l.fixaId||l.pagarId))),vr=r2(soma(sa)-fx),tt=fx+vr||1;
+  return `<section class="card"><h2>Gastos fixos e variáveis</h2><div class="fv-bar"><i style="width:${fx/tt*100}%;background:#378ADD"></i><i style="width:${vr/tt*100}%;background:#D85A30"></i></div>
+    <div class="arc-l"><span><i class="dot" style="background:#378ADD"></i> Fixas (contas do mês, carnês)</span><b class="num">${brl(fx)}</b></div>
+    <div class="arc-l"><span><i class="dot" style="background:#D85A30"></i> Variáveis (o dia a dia)</span><b class="num">${brl(vr)}</b></div></section>`;
+}
 function vMesPassado(m){
   const ls=doMes(m),t=totais(ls);
   let h=`<section class="card resumo"><div class="lbl">${t.sobra>=0?"Sobrou":"Faltou"} em ${mesCurto(m)}</div><div class="big num">${brl(Math.abs(t.sobra))}</div>
     <div class="formas" style="margin-top:8px"><div class="forma"><span>⬆ Entrou</span><b class="num">${brl(t.e)}</b></div><div class="forma"><span>⬇ Saiu</span><b class="num">${brl(t.s)}</b></div></div>${linhasSaldoMes(m)}<div style="display:none"></div></section>`;
   h+=vMetasResumo(m,true);
   h+=vRosca(ls,t);
-  return h+`<div style="text-align:center;margin:4px 0 12px"><button class="link" data-tab="relatorios">Ver o relatório completo de ${mesCurto(m)}</button></div>`;
+  return h+`<div style="text-align:center;margin:4px 0 12px;display:flex;gap:18px;justify-content:center;flex-wrap:wrap"><button class="link" data-act="extgeral">Ver extrato de ${mesCurto(m)}</button><button class="link" data-tab="relatorios">Ver o relatório completo</button></div>`;
 }
 function vPrevisao(m){
   const entra=r2(rendaMedia()),c=comprometido(m),sobra=r2(entra-c.total),ini=saldoPrevistoInicio(m),fimP=ini==null?null:r2(ini+sobra);
@@ -2035,6 +2128,8 @@ document.addEventListener("click",async ev=>{
     case "novaconta":abrirSheet({kind:"conta",voltar:S.sh&&S.sh.kind==="lanc"?{...S.sh}:null,nome:"",emoji:"🏦",saldoC:null,logo:"",cor:"",tipo:"corrente",img:""});break;
     case "rend":{if(readOnly())return;abrirSheet({kind:"rend",id:d.id,cents:0,data:hoje(),focarValor:true});break}
     case "rendok":rendOk();break;
+    case "extgeral":S.extGeral=true;S.tab="inicio";render();scrollTo(0,0);break;
+    case "extfechar":S.extGeral=false;render();scrollTo(0,0);break;
     case "fixaparatransf":{const F=S.sh,f=S.fixas.find(x=>x.id===F.id);if(!f)break;
       if(!F.tDe||!F.tPara)return erroSh("Escolha de onde sai e para onde vai.");if(F.tDe===F.tPara)return erroSh("Escolha duas contas diferentes.");
       const uid=S.me.uid,dia=+F.dia||f.dia,valor=F.cents?F.cents/100:f.valor;
