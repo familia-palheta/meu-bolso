@@ -620,7 +620,9 @@ const doMes=(m,ls=lancAll())=>ls.filter(l=>l.data&&l.data.startsWith(m));
 let _fc={ref:null,set:null};
 function foraSet(){const c=perfilAtivo().categorias;if(_fc.ref!==c||!_fc.set){const st=new Set();for(const t of["saida","entrada"])for(const x of catsDe(t))if(x.fora)st.add(t+"|"+x.nome);_fc={ref:c,set:st}}return _fc.set}
 const catFora=(tipo,nome)=>foraSet().has((tipo==="entrada"?"entrada":"saida")+"|"+nome);
-const ign=l=>!!l.ignorar||!!l.repPara||!!l.repRec||((l.tipo==="saida"||l.tipo==="entrada")&&catFora(l.tipo,l.categoria));
+const contaFora=id=>!!(id&&(perfilAtivo().contas||[]).some(c=>c.id===id&&c.foraTotais));
+const contasNoTotal=()=>contas().filter(c=>temSaldo(c)&&!c.foraTotais);
+const ign=l=>!!l.ignorar||!!l.repPara||!!l.repRec||((l.tipo==="saida"||l.tipo==="entrada")&&(catFora(l.tipo,l.categoria)||contaFora(l.contaId)));
 function totais(ls){let e=0,s=0;for(const l of ls){if(ign(l))continue;if(l.tipo==="entrada")e+=l.valor;else if(l.tipo==="saida")s+=l.valor}return{e,s,sobra:e-s}}
 function porCat(ls,tipo="saida"){const m=new Map();for(const l of ls)if(l.tipo===tipo&&!ign(l))m.set(l.categoria||"Outros",(m.get(l.categoria||"Outros")||0)+l.valor);return[...m].sort((a,b)=>b[1]-a[1])}
 
@@ -763,7 +765,7 @@ function faturasAbertas(c){
 function vSubM(tab){return `<div class="subhead"><button class="x" data-tab="menu" aria-label="Voltar ao menu">${ICON.left}</button><div><h1>${SUBPAGINAS[tab]}</h1></div></div>`}
 function vHero(){
   let h0;
-  const cs=contas(),com=cs.filter(c=>temSaldo(c)),sem=cs.length-com.length,ro=readOnly();
+  const cs=contas(),com=contasNoTotal(),sem=cs.filter(c=>!temSaldo(c)).length,ro=readOnly();
   const tot=r2(soma(com,c=>saldoConta(c))),fat=r2(soma(cartoes(),c=>faturasAbertas(c)));
   const nome=primeiroNome(perfilAtivo().nome);
   if(S.casaModo){const c=casaAtual();h0=`<div class="hub-hello" style="margin-bottom:12px"><span class="eyebrow">🏠 Casa${casaRO()?" · só leitura":""}</span><h1 style="font-size:27px">${esc(c.nome)}</h1><p>${esc(membrosDe(c).map(m=>primeiroNome(m.nome)).join(" e "))} · ${diaLongo()}</p></div>`}else h0="";
@@ -771,7 +773,7 @@ function vHero(){
   h+=`<section class="card hero"><div class="lbl">Saldo nas contas</div><div class="big num ${tot<0?"neg":""}">${com.length?brl(tot):"—"}</div>
     ${fat>0?`<div class="hero-row"><span>💳 Faturas a pagar</span><b class="num">− ${brl(fat)}</b></div>`:""}
     ${(()=>{const rc=repOn()?r2(soma(repProxAReceber())):0;return (rc>0?`<div class="hero-row"><span>🤝 A receber de outras pessoas</span><b class="num">+ ${brl(rc)}</b></div>`:"")+(com.length&&(fat>0||rc>0)?`<div class="hero-row tot"><span>${rc>0?"Saldo depois de tudo":"Saldo depois das faturas"}</span><b class="num">${brl(tot-fat+rc)}</b></div>`:"")})()}
-    <div class="hero-contas">${cs.map(c=>{const s=saldoConta(c);return `<button class="hc" data-act="abrirconta" data-id="${esc(c.id)}"><span>${lg(c,"c",16)} ${esc(c.nome)}</span><b class="num">${s==null?(ro?"—":"informar"):brl(s)}</b></button>`}).join("")}${ro?"":`<button class="hc add" data-act="novaconta"><span>+ Conta</span></button>`}</div>
+    <div class="hero-contas">${cs.map(c=>{const s=saldoConta(c);return `<button class="hc" data-act="abrirconta" data-id="${esc(c.id)}"><span>${lg(c,"c",16)} ${esc(c.nome)}</span><b class="num"${c.foraTotais?' style="opacity:.6" title="Fora do saldo total"':""}>${s==null?(ro?"—":"informar"):brl(s)}</b></button>`}).join("")}${ro?"":`<button class="hc add" data-act="novaconta"><span>+ Conta</span></button>`}</div>
     ${sem&&!ro?`<p class="hero-nota">${sem} conta${sem>1?"s":""} sem saldo informado. Toque nela para informar.</p>`:""}</section>`;
   return h+`<div class="sec-t" style="margin-top:4px"><span>Este mês · <span style="text-transform:capitalize">${mesNome(mesAtual())}</span></span></div>`;
 }
@@ -809,10 +811,10 @@ function vContas(){
   const aba=S.contasAba||"contas",ro=readOnly();
   let h=vAbas("contasAba",[["contas","🏦 Contas"],["cartoes","💳 Cartões"]],aba);
   if(aba==="contas"){
-    const cs=contas(),com=cs.filter(c=>temSaldo(c)),tot=r2(soma(com,c=>saldoConta(c)));
-    h+=`<section class="card resumo hero" style="margin-top:4px"><div class="lbl">Saldo total</div><div class="big num ${tot<0?"neg":""}" style="margin-bottom:4px">${com.length?brl(tot):"—"}</div><div class="meter-txt">${cs.length} conta${cs.length>1?"s":""}${cs.length-com.length?` · ${cs.length-com.length} sem saldo informado`:""}</div></section>`;
+    const cs=contas(),com=contasNoTotal(),tot=r2(soma(com,c=>saldoConta(c))),fora=cs.filter(c=>c.foraTotais&&temSaldo(c)),vf=r2(soma(fora,c=>saldoConta(c)));
+    h+=`<section class="card resumo hero" style="margin-top:4px"><div class="lbl">Saldo total</div><div class="big num ${tot<0?"neg":""}" style="margin-bottom:4px">${com.length?brl(tot):"—"}</div><div class="meter-txt">${cs.length} conta${cs.length>1?"s":""}${cs.filter(c=>!temSaldo(c)).length?` · ${cs.filter(c=>!temSaldo(c)).length} sem saldo informado`:""}</div>${fora.length?`<div class="hero-row"><span>🐷 Guardado fora do total</span><b class="num">${brl(vf)}</b></div>`:""}</section>`;
     h+=`<div class="itens">${cs.map(c=>{const s=saldoConta(c),m=doMes(mesAtual()).filter(l=>l.contaId===c.id||l.contaDestId===c.id).length;
-      return `<button class="item" data-act="abrirconta" data-id="${esc(c.id)}"><span class="ic" style="background:transparent">${lg(c,"c",38)}</span><span style="min-width:0"><div class="t">${esc(c.nome)}</div><div class="s">${c.tipo?esc(tipoNome(c.tipo))+" · ":""}${s==null?"saldo não informado":m+" movimentaç"+(m===1?"ão":"ões")+" este mês"}</div></span><span class="v num" style="color:${s<0?"var(--out)":"inherit"}">${s==null?"—":brl(s)}</span></button>`}).join("")}</div>`;
+      return `<button class="item" data-act="abrirconta" data-id="${esc(c.id)}"><span class="ic" style="background:transparent">${lg(c,"c",38)}</span><span style="min-width:0"><div class="t">${esc(c.nome)}</div><div class="s">${c.tipo?esc(tipoNome(c.tipo))+" · ":""}${c.foraTotais?"fora do total · ":""}${s==null?"saldo não informado":m+" movimentaç"+(m===1?"ão":"ões")+" este mês"}</div></span><span class="v num" style="color:${s<0?"var(--out)":"inherit"}">${s==null?"—":brl(s)}</span></button>`}).join("")}</div>`;
     if(!ro)h+=`<div style="height:12px"></div><button class="btn sec full" data-act="novaconta">+ Conta do banco ou carteira</button>`;
   }else{
     const ks=cartoes();
@@ -831,7 +833,7 @@ function vExtrato(c){
   let ent=0,sai=0;for(const l of ls){const v=sinal(l)*l.valor;if(v>0)ent+=v;else sai-=v}
   let h=`<div class="subhead"><button class="x" data-act="fecharsel" aria-label="Voltar">${ICON.left}</button><div><h1 style="display:flex;align-items:center;gap:10px">${lg(c,"c",30)} ${esc(c.nome)}</h1><p>${c.tipo?esc(tipoNome(c.tipo))+" · ":""}Extrato da conta</p></div></div>`;
   h+=`<section class="card resumo hero"><div class="lbl">Saldo agora</div><div class="big num ${s<0?"neg":""}" style="margin-bottom:6px">${s==null?"—":brl(s)}</div>
-    ${ro?"":`<div class="row-btns" style="margin-top:4px"><button class="btn sm hero-btn" data-act="editconta" data-id="${esc(id)}">${s==null?"Informar saldo":"Ajustar saldo ou editar conta"}</button></div>`}</section>`;
+    ${ro?"":`<div class="row-btns" style="margin-top:4px">${ehRendeConta(c)&&s!=null?`<button class="btn sm hero-btn" data-act="rend" data-id="${esc(id)}">📈 Lançar rendimento</button>`:""}<button class="btn sm hero-btn" data-act="editconta" data-id="${esc(id)}">${s==null?"Informar saldo":ehRendeConta(c)?"Editar conta":"Ajustar saldo ou editar conta"}</button></div>`}</section>`;
   h+=vMes();
   h+=`<div class="formas" style="margin-bottom:10px"><div class="forma"><span>Entrou na conta</span><b class="num" style="color:var(--in)">${brl(ent)}</b></div><div class="forma"><span>Saiu da conta</span><b class="num">${brl(sai)}</b></div></div>`;
   if(!ls.length)return h+`<div class="card"><p class="muted" style="margin:0">Nenhuma movimentação nesta conta em ${mesCurto(S.mes)}.</p></div>`;
@@ -1057,6 +1059,38 @@ function vGrafico(){
 /* ===== vencimento × pagamento, juros ===== */
 const CAT_JUROS="Juros e multas";
 const atrasou=l=>!!(l.vencimento&&l.data&&l.data>l.vencimento);
+const CAT_REND="Rendimentos";
+const ehRendeConta=c=>!S.casaModo&&(c.tipo==="poupanca"||c.tipo==="investimento"||/caixinha|cofrinho|cdb|tesouro|invest/i.test(c.nome||""));
+function saldoNaData(c,d){let v=saldoConta(c);if(v==null)return null;for(const l of lancAll())if(l.data>d&&l.data<=hoje())v-=efeitoConta(c,l);return r2(v)}
+function rendUltimo(c){return lancAll().filter(l=>l.tipo==="entrada"&&l.contaId===c.id&&l.categoria===CAT_REND).sort((a,b)=>b.data.localeCompare(a.data))[0]}
+function shRend(){
+  const F=S.sh,c=contaDe(F.id);if(!c)return shHead("Conta");
+  const ant=saldoNaData(c,F.data),novo=(F.cents||0)/100,dif=r2(novo-ant),u=rendUltimo(c);
+  let h=shHead("📈 Rendimento · "+esc(c.nome));
+  h+=`<div class="pg-prev"><span>No app <b class="num">${brl(ant)}</b></span><span>em ${fmtDia(F.data)}</span></div>`;
+  h+=`<div class="valor-lbl">Quanto tem na ${esc(c.nome)} agora?</div>`+moneyIn("cents","");
+  h+=`<p class="muted small" style="text-align:center;margin:-4px 0 10px">Veja o saldo no app do banco e digite aqui.${u?` Último rendimento lançado: ${brl(u.valor)} em ${fmtDia(u.data)}.`:""}</p>`;
+  h+=`<div id="renddif">${rendDif(F,dif)}</div>`;
+  h+=`<label class="campo"><span>Data</span><input type="date" data-bind="data" value="${F.data}" max="${hoje()}"></label><div class="erro" id="sherro" hidden></div>
+    <div class="acoes"><button class="btn full" data-act="rendok">Lançar rendimento</button></div>`;
+  return h;
+}
+function rendDif(F,dif){
+  if(!F.cents)return"";
+  if(dif>0.009)return `<div class="pg-jur" style="border-color:var(--in);background:var(--in-soft)"><div class="arc-l"><span>Rendeu</span><b class="num" style="color:var(--in)">+ ${brl(dif)}</b></div><p class="muted small" style="margin:4px 0 0;font-weight:500">Entra como Recebi dinheiro em Rendimentos, nesta conta.</p></div>`;
+  if(dif<-0.009)return `<div class="pg-jur"><div class="arc-l"><span>Ficou menor</span><b class="num">− ${brl(-dif)}</b></div><p class="muted small" style="margin:4px 0 0;font-weight:500">Confira se ficou faltando lançar algum resgate (Transferi entre contas). Se for desconto do banco (IOF, imposto), o app lança como gasto em Impostos e taxas.</p></div>`;
+  return `<p class="muted small" style="text-align:center">Igual ao app: nada a lançar.</p>`;
+}
+function rendOk(){
+  const F=S.sh,c=contaDe(F.id);if(!c)return;
+  if(!F.cents)return erroSh("Digite quanto tem na conta agora.");
+  const dif=r2(F.cents/100-saldoNaData(c,F.data));if(Math.abs(dif)<0.01){fecharSheet();toast("Já está igual, nada a lançar.");return}
+  const ent=dif>0,cat=ent?CAT_REND:"Impostos e taxas";
+  const lista=ent?minhasCats("entrada"):minhasCats("saida");
+  if(!catsDe(ent?"entrada":"saida").some(x=>x.nome===cat)){lista.push({nome:cat,emoji:ent?"📈":"🧾"});salvarPerfil()}
+  api.add(S.me.uid,"lancamentos",{tipo:ent?"entrada":"saida",valor:Math.abs(dif),data:F.data,descricao:(ent?"Rendimento · ":"Desconto · ")+c.nome,categoria:cat,sub:"",tags:[],ignorar:false,contaId:c.id,cartaoId:"",criadoEm:Date.now()}).catch(()=>toast("Não consegui salvar. Confira a internet."));
+  fecharSheet();toast(ent?`Rendimento de ${brl(dif)} lançado ✓`:"Desconto lançado.");
+}
 function garantirCatJuros(){if(catsDe("saida").some(c=>c.nome===CAT_JUROS))return;minhasCats("saida").push({nome:CAT_JUROS,emoji:"💸"});salvarPerfil()}
 function vJuros(){
   const ate=S.mes,ms=[];for(let i=11;i>=0;i--)ms.push(mesAdd(ate,-i));
@@ -1156,7 +1190,7 @@ function efeitoConta(c,l){
   if(l.contaId!==c.id)return 0;return l.tipo==="entrada"?l.valor:-l.valor;
 }
 function vSaldoEvo(){
-  const cs=contas().filter(c=>temSaldo(c));if(!cs.length)return"";
+  const cs=contasNoTotal();if(!cs.length)return"";
   const agora=soma(cs,c=>saldoConta(c)),todos=lancAll().filter(l=>l.data<=hoje());
   const ms=[];for(let i=5;i>=0;i--)ms.push(mesAdd(mesAtual(),-i));
   const pts=ms.map(m=>{const fim=m===mesAtual()?hoje():m+"-"+String(diasNoMes(m)).padStart(2,"0");let v=agora;for(const l of todos)if(l.data>fim)for(const c of cs)v-=efeitoConta(c,l);return{m,v:r2(v)}});
@@ -1395,7 +1429,7 @@ const origensOps=(comCartao)=>[...contas().map(c=>["c:"+c.id,lg(c,"c",16)+" "+es
 function abrirSheet(sh){if(readOnly()&&!["fatinfo","pago"].includes(sh.kind))return;S.sh=sh;sheetRender(true)}
 function fecharSheet(){document.querySelector(".ov")?.remove();S.sh=null}
 function sheetRender(primeira){
-  const R={cmenu:shCMenu,cgasto:shCasaForm,cconta:shCasaForm,cdep:shCasaForm,cacerto:shCasaForm,cpagar:shCasaForm,citem:shCItem,cajustes:shCAjustes,imp:shImport,subs:shSubs,catminha:shCatMinha,acomp:shAcomp,reppagar:shRepPagar,repreceber:shRepReceber,cobrar:shCobrar,catg:shCatg,menu:shMenu,lanc:shLanc,pagar:shPagar,pago:shPago,fixa:shFixa,pagaritem:shPagarItem,conta:shConta,cartao:shCartao,fatinfo:shFatura}[S.sh.kind];
+  const R={rend:shRend,cmenu:shCMenu,cgasto:shCasaForm,cconta:shCasaForm,cdep:shCasaForm,cacerto:shCasaForm,cpagar:shCasaForm,citem:shCItem,cajustes:shCAjustes,imp:shImport,subs:shSubs,catminha:shCatMinha,acomp:shAcomp,reppagar:shRepPagar,repreceber:shRepReceber,cobrar:shCobrar,catg:shCatg,menu:shMenu,lanc:shLanc,pagar:shPagar,pago:shPago,fixa:shFixa,pagaritem:shPagarItem,conta:shConta,cartao:shCartao,fatinfo:shFatura}[S.sh.kind];
   let ov=document.querySelector(".ov"),sc=0;
   if(!ov){ov=document.createElement("div");ov.className="ov";ov.dataset.act="fecharov";ov.innerHTML=`<div class="sheet" role="dialog" aria-modal="true"></div>`;document.body.appendChild(ov)}
   const sh=ov.querySelector(".sheet");sc=sh.scrollTop;
@@ -1540,6 +1574,7 @@ function shLanc(){
 }
 function atualizarPrev(){
   cPrev();
+  if(S.sh&&S.sh.kind==="rend"){const b=$("#renddif"),c=contaDe(S.sh.id);if(b&&c){b.innerHTML=rendDif(S.sh,r2((S.sh.cents||0)/100-saldoNaData(c,S.sh.data)));const pv=document.querySelector(".pg-prev");if(pv)pv.innerHTML=`<span>No app <b class="num">${brl(saldoNaData(c,S.sh.data))}</b></span><span>em ${fmtDia(S.sh.data)}</span>`}return}
   if(S.sh&&S.sh.kind==="pagar"){const b=$("#pgjur"),x=acharItem(S.sh.k,S.sh.id,S.sh.ref);if(b&&x)b.innerHTML=pgJur(S.sh,x);return}
   const p=$("#prev");if(!p||!S.sh||S.sh.kind!=="lanc")return;const F=efetivo(S.sh);
   let t="";
@@ -1742,6 +1777,7 @@ function shConta(){
     `<div class="campo"><span>Banco</span>${gradeBancos(F)}</div>
     <div class="nome-prev">${lg(prev,"c",40)}<label class="campo" style="flex:1;margin:0"><span>Nome</span><input data-bind="nome" value="${esc(F.nome)}" placeholder="ex.: Nubank, Caixa Poupança, Carteira" maxlength="28"></label></div>
     <div class="campo"><span>Tipo de conta</span>${chipsSel("tipo",TIPOS_CONTA,F.tipo)}</div>
+    <label class="check"><input type="checkbox" data-bind="foraTotais" ${F.foraTotais?"checked":""}><span><b>Não contar nos totais</b><span class="muted small" style="display:block">Para poupança e caixinhas. O saldo dela aparece na conta, mas não soma no saldo total, e o que entra ou sai dela (como rendimento) fica fora do Entrou/Saiu.</span></span></label>
     ${aparencia(F,"c")}${F.logo?"":`<div class="campo"><span>Ou um emoji</span>${chipsSel("emoji",EMOJI_CONTA.map(e=>[e,e]),F.cor?"":F.emoji)}</div>`}
     ${imgPropria(F)}
     <div class="campo"><span>Saldo</span>${chipsSel("saldoModo",[["hoje","Saldo de hoje"],["data","Saldo numa data"]],F.saldoModo||"hoje")}</div>
@@ -1774,7 +1810,7 @@ async function salvarConta(){
   const cs=[...(S.perfil.contas||CONTAS_PADRAO)];
   let c=F.id?cs.find(x=>x.id===F.id):null;
   if(!c){c={id:novoId()};cs.push(c)}
-  c.nome=F.nome.trim();c.emoji=F.emoji||"🏦";c.logo=F.logo||"";c.cor=F.cor||"";c.tipo=F.tipo||"";c.img=F.img||"";
+  c.nome=F.nome.trim();c.emoji=F.emoji||"🏦";c.logo=F.logo||"";c.cor=F.cor||"";c.tipo=F.tipo||"";c.img=F.img||"";if(F.foraTotais)c.foraTotais=true;else delete c.foraTotais;
   if((F.saldoModo||"hoje")==="data"){if(!/^\d{4}-\d{2}-\d{2}$/.test(F.dataIni||""))return erroSh("Escolha a data do saldo.");c.dataInicial=F.dataIni;c.saldoInicial=(F.saldoIniC||0)/100}
   else{if(F.saldoMexido){c.saldoBase=(F.saldoC||0)/100;c.baseEm=Date.now();delete c.dataInicial;delete c.saldoInicial}}
   S.perfil.contas=cs;await salvarPerfil();toast("Conta salva.");render();if(F.voltar&&!F.id){S.sh={...F.voltar,origem:"c:"+c.id,focarValor:false};sheetRender()}else fecharSheet();
@@ -1920,7 +1956,9 @@ document.addEventListener("click",async ev=>{
     case "piexcluir":if(confirmar(el)){api.remove(S.me.uid,"pagar",S.sh.id);fecharSheet();toast("Excluído.")}break;
     case "piexcluirtudo":if(confirmar(el)){const p=S.pagar.find(x=>x.id===S.sh.id);const ids=S.pagar.filter(x=>x.grupo===p.grupo&&!S.lanc.some(l=>l.pagarId===x.id)).map(x=>x.id);api.removeMany(S.me.uid,"pagar",ids);fecharSheet();toast(ids.length+" parcelas excluídas.")}break;
     case "novaconta":abrirSheet({kind:"conta",voltar:S.sh&&S.sh.kind==="lanc"?{...S.sh}:null,nome:"",emoji:"🏦",saldoC:null,logo:"",cor:"",tipo:"corrente",img:""});break;
-    case "editconta":{if(readOnly())return;const c=contaDe(d.id);if(c)abrirSheet({kind:"conta",id:c.id,nome:c.nome,emoji:c.emoji,saldoC:null,logo:c.logo||"",cor:c.cor||"",tipo:c.tipo||"",img:c.img||"",saldoModo:c.dataInicial?"data":"hoje",dataIni:c.dataInicial||"",saldoIniC:c.dataInicial?Math.round((c.saldoInicial||0)*100):null});break}
+    case "rend":{if(readOnly())return;abrirSheet({kind:"rend",id:d.id,cents:0,data:hoje(),focarValor:true});break}
+    case "rendok":rendOk();break;
+    case "editconta":{if(readOnly())return;const c=contaDe(d.id);if(c)abrirSheet({kind:"conta",id:c.id,nome:c.nome,emoji:c.emoji,saldoC:null,logo:c.logo||"",cor:c.cor||"",tipo:c.tipo||"",img:c.img||"",saldoModo:c.dataInicial?"data":"hoje",dataIni:c.dataInicial||"",saldoIniC:c.dataInicial?Math.round((c.saldoInicial||0)*100):null,foraTotais:!!c.foraTotais});break}
     case "contasalvar":salvarConta();break;
     case "contaexcluir":if(confirmar(el)){S.perfil.contas=(S.perfil.contas||CONTAS_PADRAO).filter(c=>c.id!==S.sh.id);await salvarPerfil();fecharSheet();toast("Conta excluída. Os lançamentos continuam.");render()}break;
     case "novocartao":abrirSheet({kind:"cartao",voltar:S.sh&&S.sh.kind==="lanc"?{...S.sh}:null,nome:"",fecha:"",vence:"",limiteC:0,logo:"",cor:"",img:"",final:"",bandeira:""});break;
@@ -2854,7 +2892,7 @@ async function firebaseApi(cfg){
   };
 }
 function demoApi(){
-  const KEY="meubolso-demo-v7";
+  const KEY="meubolso-demo-v9";
   let st=null;try{st=JSON.parse(localStorage.getItem(KEY))}catch{}
   if(!st||!st.perfis)st=seedDemo();
   const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(st))}catch{}};
@@ -2970,7 +3008,7 @@ function seedDemo(){
     variaveis:[["Delivery",["iFood","iFood","Pizza","Lanche"],28,65,8,["k","k","nu"]],["Comer fora",["Lanche","Açaí","Bar com a galera","Espetinho"],15,85,6,["nu","din","k"]],["Transporte",["Uber","Uber","99","Ônibus"],9,32,9,["k","nu"]],["Mercado",["Mercado","Padaria","Atacadão"],18,160,4,["nu"]],["Lazer",["Show","Rolê","Jogo online","Cinema"],30,150,2,["k","nu"]]],
     parceladas:[["Celular novo","Compras",1799,10,-2,20],["Tênis","Roupas",519.6,4,-1,6]],
     carnes:[["Carnê da loja","Compras",89.9,6,-2,15]]};
-  const E={uid:"e",contas:[{id:"it",nome:"Itaú",emoji:"🟠",logo:"itau",tipo:"corrente"},{id:"nup",nome:"Nubank",emoji:"💜",logo:"nubank",tipo:"digital"},{id:"din",nome:"Dinheiro",emoji:"💵",tipo:"carteira"}],cartoes:[{id:"cit",nome:"Itaú Visa",fecha:28,vence:5,limite:8000,logo:"itau",final:"4417",bandeira:"Visa"}],saldoAlvo:12880,
+  const E={uid:"e",contas:[{id:"it",nome:"Itaú",emoji:"🟠",logo:"itau",tipo:"corrente"},{id:"nup",nome:"Nubank",emoji:"💜",logo:"nubank",tipo:"digital"},{id:"din",nome:"Dinheiro",emoji:"💵",tipo:"carteira"},{id:"cx1",nome:"Caixinha Reserva",logo:"nubank",tipo:"investimento",dataInicial:"2026-11-01",saldoInicial:5000,foraTotais:true}],cartoes:[{id:"cit",nome:"Itaú Visa",fecha:28,vence:5,limite:8000,logo:"itau",final:"4417",bandeira:"Visa"}],saldoAlvo:12880,
     fixas:[["Aluguel","Moradia",1600,10,"it"],["Luz e água","Contas da casa",230,8,"it","varia"],["Internet","Celular e internet",119.9,12,"it"],["Curso","Educação",320,15,"it"],["Spotify","Assinaturas",21.9,7,"k"]],
     entradas:[[5,"Salário","Salário",6800,"it"]],
     variaveis:[["Mercado",["Mercado","Feira","Padaria"],40,320,5,["it","k"]],["Comer fora",["Almoço","Café"],20,90,5,["k"]],["Transporte",["Uber","Combustível"],15,120,5,["k","it"]],["Saúde",["Farmácia","Academia"],40,180,2,["k"]],["Lazer",["Cinema","Passeio"],50,300,1.5,["k"]]],
