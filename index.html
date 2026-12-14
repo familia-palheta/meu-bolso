@@ -445,6 +445,12 @@ main.larga>.hz-dev{order:2;grid-column:1/-1}main.larga>.hz-arc{order:2}
 .fv-bar{display:flex;height:10px;border-radius:6px;overflow:hidden;margin-bottom:10px;background:var(--soft)}
 .dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:4px}
 @media(min-width:1000px){main.larga.ini2>.hz-sal{order:1}main.larga.ini2>.hz-res{order:2}main.larga.ini2>.hz-pag{order:3;grid-column:auto}main.larga.ini2>.hz-com{order:4;grid-column:auto}main.larga.ini2>.hz-dev{order:5;grid-column:auto}main.larga.ini2>.hz-arc{order:6}main.larga.ini2>.hz-met{order:7}main.larga.ini2>.hz-col{order:8;grid-column:1/-1}main.larga.ini2>.hub-hello{order:0}}
+.fech{display:flex;flex-direction:column;gap:6px;margin-top:10px;padding-top:10px;border-top:1px dashed rgba(255,255,255,.3)}
+.fech>div{display:flex;justify-content:space-between;gap:10px;white-space:nowrap;font-size:14px}
+.fech span{opacity:.9;overflow:hidden;text-overflow:ellipsis}.fech small{opacity:.75;font-size:11.5px}
+.fech-res{margin-top:10px;font-size:12.5px;opacity:.8}
+.fech2{margin-top:8px;padding-top:8px}.fech .res{font-size:12.5px;opacity:.85}
+.resumo .pct{margin-left:6px;font-size:11px;color:rgba(255,255,255,.8)}.resumo .pct.bom{color:#bff0cf}.resumo .pct.ruim{color:#ffc9b8}
 .fab-l{display:none}
 @media(min-width:1000px){
   .top-in,.banner,.ctx,main{max-width:1100px}
@@ -512,7 +518,7 @@ main.larga>.hz-dev{order:2;grid-column:1/-1}main.larga>.hz-arc{order:2}
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const BRL=new Intl.NumberFormat("pt-BR",{style:"currency",currency:"BRL"});
-const APP_VER=38;
+const APP_VER=41;
 const brl=v=>BRL.format(v||0);
 const brl0=v=>(v<0?"−":"")+"R$ "+Math.round(Math.abs(v)).toLocaleString("pt-BR");
 const r2=v=>Math.round(v*100)/100;
@@ -1190,7 +1196,7 @@ function vResumo3(ls,t){
 function vInicioHoje(ls,t,pend){
   let h=vMes("mes",12);
   if(S.casaModo){const c=casaAtual();h+=`<div class="hub-hello" style="margin-bottom:10px"><span class="eyebrow">🏠 Casa${casaRO()?" · só leitura":""}</span><h1 style="font-size:24px">${esc(c.nome)}</h1><p>${esc(membrosDe(c).map(m=>primeiroNome(m.nome)).join(" e "))}</p></div>`}
-  h+=hz("sal",vSaldo3())+hz("res",vResumo3(ls,t));
+  h+=hz("sal",vCardMes(mesAtual())+(contasNoTotal().length?`<button class="btn sec full" data-act="extgeral" style="margin-top:10px;flex:none">📄 Ver extrato de ${mesCurto(mesAtual())}</button>`:""));
   const lista=pend.slice(0,4);
   if(pend.length)h+=hz("pag",`<section class="card" style="padding:16px 4px 6px"><h2 style="padding:0 14px">A pagar <button class="link" data-tab="pagar">Ver tudo</button></h2><div>${lista.map(x=>linhaPg(x)).join("")}</div>
     ${pend.length>4?`<p class="muted small" style="margin:4px 14px 10px">+ ${pend.length-4} conta${pend.length-4>1?"s":""} · ${brl(soma(pend.slice(4),x=>x.resta))}</p>`:""}</section>`);
@@ -1228,12 +1234,51 @@ function vFixasVar(ls){
     <div class="arc-l"><span><i class="dot" style="background:#378ADD"></i> Fixas (contas do mês, carnês)</span><b class="num">${brl(fx)}</b></div>
     <div class="arc-l"><span><i class="dot" style="background:#D85A30"></i> Variáveis (o dia a dia)</span><b class="num">${brl(vr)}</b></div></section>`;
 }
+function vCardMes(m){
+  const cur=m===mesAtual(),fut=m>mesAtual(),ant=mesAdd(m,-1),seg=mesAdd(m,1);
+  const sg=v=>(v<0?"− ":"")+brl(Math.abs(v)),ln=(ic,lbl,v,sinal,extra)=>`<div><span>${ic} ${lbl}</span><b class="num">${sinal==null?sg(v):sinal+" "+brl(Math.abs(v))}${extra||""}</b></div>`;
+  const guard=d=>{const cs=contas().filter(c=>c.foraTotais&&temSaldo(c));if(!cs.length)return null;let t=0;for(const c of cs){if(c.dataInicial&&d<c.dataInicial)continue;const v=d>=hoje()?saldoConta(c):saldoNaData(c,d);if(v!=null)t+=v}return r2(t)};
+  if(fut){
+    const ini=saldoPrevistoInicio(m),entra=r2(rendaMedia()),c=comprometido(m).total;
+    if(ini==null){const sb=r2(entra-c);return `<section class="card resumo"><div class="lbl">Deve ${sb>=0?"sobrar":"faltar"} em ${mesCurto(m)}</div><div class="big num">${brl(Math.abs(sb))}</div><div class="fech">${ln("⬆","Entra (média dos últimos meses)",entra,"+")}${ln("⬇","Já comprometido",c,"−")}</div></section>`}
+    const fim=r2(ini+entra-c);
+    return `<section class="card resumo"><div class="lbl">Previsto para ficar no fim de ${mesCurto(m)}</div><div class="big num">${sg(fim)}</div>
+      <div class="fech">${ln("🏦","Vem de "+mesCurto(ant)+" (previsto)",ini)}${ln("⬆","Entra (média dos últimos meses)",entra,"+")}${ln("⬇","Já comprometido",c,"−")}</div>
+      <div class="fech-res">Previsão: média do que entrou nos últimos meses e o que já está lançado.</div></section>`;
+  }
+  const ateD=cur?hoje():fimDoMes(m),ls=doMes(m).filter(l=>dataOk(l)&&l.data<=ateD),t=totais(ls);
+  const ini=saldoTotalEm(fimDoMes(ant)),fim=saldoTotalEm(ateD);
+  const dd=String(new Date().getDate()).padStart(2,"0"),la=doMes(ant).filter(l=>!cur||l.data<=ant+"-"+dd),ta=totais(la);
+  const chip=(p,bom)=>p==null||!isFinite(p)?"":`<small class="pct ${p===0?"":(p>0)===bom?"bom":"ruim"}">${p>0?"↑":p<0?"↓":"="}${Math.abs(p)}%</small>`;
+  if(ini==null||fim==null)return `<section class="card resumo"><div class="lbl">${t.sobra>=0?"Sobrou":"Faltou"} ${cur?"até agora":"em "+mesCurto(m)}</div><div class="big num">${brl(Math.abs(t.sobra))}</div>
+    <div class="fech">${ln("⬆","Entrou",t.e,"+",chip(pctVs(t.e,ta.e),true))}${ln("⬇","Saiu",t.s,"−",chip(pctVs(t.s,ta.s),false))}</div>
+    ${readOnly()?"":`<div class="fech-res">Informe o saldo das contas (aba Contas) para ver quanto veio do mês anterior e quanto fica.</div>`}</section>`;
+  let cart=0,tr=0,casa=0;
+  for(const l of ls){if(l.tipo==="saida"&&l.casaId&&!ign(l))casa+=numV(l.valor);else if(l.tipo==="casamov")casa+=efeitoTotal(l);else if(l.tipo==="saida"&&l.cartaoId&&!ign(l))cart+=numV(l.valor);else if(l.tipo==="fatura")cart+=efeitoTotal(l);else if(l.tipo==="transf")tr+=efeitoTotal(l)}
+  cart=r2(cart);tr=r2(tr);casa=r2(casa);const out=r2(fim-ini-t.e+t.s-cart-tr-casa);
+  let rows=ln("🏦","Veio de "+mesCurto(ant),ini)+ln("⬆","Entrou",t.e,"+",chip(pctVs(t.e,ta.e),true))+ln("⬇","Saiu (gastos)",t.s,"−",chip(pctVs(t.s,ta.s),false));
+  if(Math.abs(cart)>0.009)rows+=ln("💳","Compras no cartão",cart,cart>0?"+":"−");
+  if(Math.abs(tr)>0.009)rows+=tr<0?ln("↔️","Guardado / transferido",tr,"−"):ln("↔️","Veio de outras contas",tr,"+");
+  if(Math.abs(casa)>0.009)rows+=ln("🏠","Casa (depósitos − sua parte)",casa,casa<0?"−":"+");
+  if(Math.abs(out)>0.009)rows+=ln("🧾",S.casaModo?"Outros (pago direto por moradores, fora dos totais)":"Outros (repasses, fora dos totais)",out,out<0?"−":"+");
+  const g=guard(ateD),pv=cur?saldoPrevistoFimAtual():null;
+  return `<section class="card resumo"><div class="lbl">${cur?"Hoje nas contas":"Ficou para "+mesCurto(seg)}</div><div class="big num">${sg(fim)}</div>
+    <div class="fech">${rows}</div>
+    <div class="fech fech2">${cur&&pv!=null?ln("📅","Previsto no fim do mês",pv):""}${g?ln("🐷","Total guardado (fora do total)",g):""}<div class="res"><span>Resultado do mês (entrou − saiu)</span><b class="num">${t.sobra<0?"− ":"+ "}${brl(Math.abs(t.sobra))}</b></div></div>
+    ${cur?`<div class="fech-res">Comparado com ${mesCurto(ant)} até o dia ${+dd}.</div>`:""}</section>`;
+}
+function fechamentoMes(m){
+  const ids=new Set(contasNoTotal().map(c=>c.id));if(!ids.size)return null;
+  const ini=saldoTotalEm(fimDoMes(mesAdd(m,-1))),fim=saldoTotalEm(m===mesAtual()?hoje():fimDoMes(m));if(ini==null||fim==null)return null;
+  let ent=0,pago=0;
+  for(const l of doMes(m)){if(!dataOk(l)||l.data>hoje()||l.tipo==="transf")continue;const v=efeitoTotal(l);if(v>0)ent+=v;else pago-=v}
+  ent=r2(ent);pago=r2(pago);const tr=r2(fim-ini-ent+pago);
+  return{ini,fim,ent,pago,tr};
+}
 function vMesPassado(m){
-  const ls=doMes(m),t=totais(ls);
-  let h=`<section class="card resumo"><div class="lbl">${t.sobra>=0?"Sobrou":"Faltou"} em ${mesCurto(m)}</div><div class="big num">${brl(Math.abs(t.sobra))}</div>
-    <div class="formas" style="margin-top:8px"><div class="forma"><span>⬆ Entrou</span><b class="num">${brl(t.e)}</b></div><div class="forma"><span>⬇ Saiu</span><b class="num">${brl(t.s)}</b></div></div>${linhasSaldoMes(m)}</section>`;
+  let h=vCardMes(m);
   if(contasNoTotal().length)h+=`<button class="btn sec full" data-act="extgeral" style="margin:-4px 0 14px">📄 Ver extrato de ${mesCurto(m)}</button>`;
-  h+=`<div class="sec-t" style="margin-top:10px"><span>Relatório de ${mesCurto(m)}</span></div>`;
+  h+=`<div class="sec-t" style="margin-top:10px;order:0"><span>Relatório de ${mesCurto(m)}</span></div>`;
   h+=vMetasResumo(m,true);
   h+=vInicio("relin");
   return h;
@@ -1243,19 +1288,12 @@ function vPrevisao(m){
   const itens=contasDoMes(m).filter(x=>x.resta>0.009||x.k==="fatura");
   const fx=fixasCartaoPrevistas(m);
   const lista=[...itens.map(x=>({d:x.descricao,v:x.k==="fatura"?x.valor+fx.filter(f=>f.cartaoId===x.id).reduce((a,f)=>a+f.valor,0):x.resta,venc:x.venc})),...fx.filter(f=>!itens.some(x=>x.k==="fatura"&&x.id===f.cartaoId)).map(f=>({d:"Fatura "+(cartaoDe(f.cartaoId)?.nome||""),v:f.valor,venc:diaVenc(m,cartaoDe(f.cartaoId)?.vence||10)}))].sort((a,b)=>b.v-a.v);
-  let h=fimP!=null?`<section class="card hero"><div class="lbl">Saldo previsto no fim de ${mesCurto(m)}</div><div class="big num ${fimP<0?"neg":""}">${fimP<0?"− ":""}${brl(Math.abs(fimP))}</div>
-    <div class="hero-row"><span>🏦 Vem de ${mesCurto(mesAdd(m,-1))} (previsto)</span><b class="num">${ini<0?"− ":""}${brl(Math.abs(ini))}</b></div>
-    <div class="hero-row"><span>Entra (média dos últimos meses)</span><b class="num">+ ${brl(entra)}</b></div>
-    <div class="hero-row"><span>Já comprometido</span><b class="num">− ${brl(c.total)}</b></div>
-    <div class="hero-row tot"><span>No mês: deve ${sobra>=0?"sobrar":"faltar"}</span><b class="num">${brl(Math.abs(sobra))}</b></div></section>`
-  :`<section class="card hero"><div class="lbl">Deve ${sobra>=0?"sobrar":"faltar"} em ${mesCurto(m)}</div><div class="big num ${sobra<0?"neg":""}">${brl(Math.abs(sobra))}</div>
-    <div class="hero-row"><span>Entra (média dos últimos meses)</span><b class="num">${brl(entra)}</b></div>
-    <div class="hero-row"><span>Já comprometido</span><b class="num">− ${brl(c.total)}</b></div></section>`;
+  let h=vCardMes(m);
   if(lista.length){const top=lista.slice(0,4),resto=lista.slice(4);
     h+=`<section class="card"><h2>Vai cair em ${mesCurto(m)}</h2><div class="arc">${top.map(x=>`<div class="arc-l"><span>${esc(x.d)}</span><b class="num">${brl(x.v)}</b></div>`).join("")}${resto.length?`<div class="arc-l s"><span>+ ${resto.length} conta${resto.length>1?"s":""}</span><b class="num">${brl(soma(resto.map(x=>({valor:x.v}))))}</b></div>`:""}</div>
       <div style="margin-top:10px"><button class="link" data-act="previsaopagar">Ver todas em A pagar</button></div></section>`}
   else h+=`<div class="card"><p class="muted" style="margin:0">Ainda não há contas, faturas ou parcelas lançadas para ${mesCurto(m)}.</p></div>`;
-  return h+`<p class="faint small" style="margin:0 4px 12px">É uma previsão: usa a média do que entrou nos últimos meses e o que já está lançado para ${mesCurto(m)}.</p>`;
+  return h;
 }
 /* ===== contas fixas no cartão ===== */
 const fixasCartao=()=>S.fixas.filter(f=>f.cartaoId&&cartaoDe(f.cartaoId));
