@@ -376,7 +376,7 @@ summary{cursor:pointer;font-weight:800}
 .cc-top .lg{box-shadow:0 0 0 2px rgba(255,255,255,.5)}
 .cc-num{font-family:ui-monospace,monospace;font-size:17px;letter-spacing:.12em;font-weight:700;opacity:.92}
 .cc-bot{display:flex;justify-content:space-between;font-size:12.5px;font-weight:800;opacity:.9}
-.cc-lista{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:14px;margin-top:4px}
+.cc-lista{display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:14px;margin-top:4px}
 .cc-item{all:unset;cursor:pointer;display:flex;flex-direction:column;gap:10px;background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:14px}
 .cc-item .cc{max-width:none}
 .cc-info{display:flex;flex-direction:column;gap:4px}
@@ -467,6 +467,16 @@ main.larga>.hz-dev{order:2;grid-column:1/-1}main.larga>.hz-arc{order:2}
 .sug{all:unset;cursor:pointer;display:flex;flex-direction:column;gap:1px;padding:8px 12px;border-radius:12px;background:var(--soft);min-width:0}
 .sug-t{font-weight:700;font-size:14.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.sug-s{font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .erro.aviso{background:#FBF0D9;color:#6B4708;border-color:#EBC98A}
+.ccx{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:14px 16px;display:flex;flex-direction:column;gap:10px;position:relative;min-width:0}
+.ccx-top{all:unset;cursor:pointer;display:flex;gap:10px;align-items:center;padding-right:40px;min-width:0}.ccx-n{display:flex;flex-direction:column;min-width:0}.ccx-n b{font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ccx-n small{color:var(--muted);font-size:12.5px;font-weight:600}
+.ccx-menu{all:unset;cursor:pointer;position:absolute;top:12px;right:12px;width:36px;height:36px;border-radius:50%;display:grid;place-items:center;font-size:22px;font-weight:800;color:var(--muted)}.ccx-menu:hover{background:var(--soft)}
+.ccx-3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.ccx-3>div{display:flex;flex-direction:column;min-width:0}.ccx-3>div:nth-child(2){text-align:center}.ccx-3>div:nth-child(3){text-align:right}
+.ccx-3 span{font-size:12px;color:var(--muted);font-weight:600}.ccx-3 b{font-size:14px;white-space:nowrap}
+.ccx-d{border-top:1px dashed var(--line);padding-top:8px}
+.ccx-fat{display:flex;justify-content:space-between;align-items:baseline;gap:8px;border-top:1px dashed var(--line);padding-top:10px}.ccx-fat span{font-weight:700;font-size:14.5px}.ccx-fat b{font-size:19px;font-family:var(--display);white-space:nowrap}
+.ccx-pe{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.chip-st{font-size:12.5px;font-weight:800;padding:4px 10px;border-radius:999px;background:var(--soft)}.st-aberta{background:#E3EEF9;color:#14457A}.st-fechada{background:#FBF0D9;color:#6B4708}.st-paga{background:#E4F3E8;color:#1D5F38}.st-vencida{background:#FBE7E1;color:#8A2D17}
+.menu-ops{display:flex;flex-direction:column;gap:6px}.menu-ops .menu-op{display:flex;gap:12px;align-items:center;text-align:left}.menu-ops .menu-op small{display:block;color:var(--muted);font-weight:500;font-size:12.5px}
 .fab-l{display:none}
 @media(min-width:1000px){
   .top-in,.banner,.ctx,main{max-width:1100px}
@@ -534,7 +544,7 @@ main.larga>.hz-dev{order:2;grid-column:1/-1}main.larga>.hz-arc{order:2}
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const BRL=new Intl.NumberFormat("pt-BR",{style:"currency",currency:"BRL"});
-const APP_VER=45;
+const APP_VER=46;
 const brl=v=>BRL.format(v||0);
 const brl0=v=>(v<0?"−":"")+"R$ "+Math.round(Math.abs(v)).toLocaleString("pt-BR");
 const r2=v=>Math.round(v*100)/100;
@@ -864,9 +874,7 @@ function vContas(){
   }else{
     const ks=cartoes();
     if(!ks.length)h+=`<div class="card vazio"><div class="em">💳</div><h2>Nenhum cartão cadastrado</h2><p class="muted">Cadastre seu cartão de crédito para ver as faturas, o limite livre e as parcelas que vêm por aí.</p></div>`;
-    else h+=`<div class="cc-lista">${ks.map(c=>{const ref=faturaRef(c,hoje()),f=fatura(c,ref),u=limiteUsado(c),ab=faturasAbertas(c);
-      return `<button class="cc-item" data-act="abrircartao" data-id="${esc(c.id)}">${cartaozinho(c)}<div class="cc-info"><div class="cc-l"><span>Fatura de ${mesCurto(ref)} · vence ${fmtDia(diaVenc(ref,c.vence))}</span><b class="num">${brl(f.resta)}</b></div>${barraDivisao(c,f)}${c.limite?`<div class="lim"><i style="width:${Math.min(u/c.limite*100,100)}%"></i></div><div class="cc-l s"><span>Limite livre ${brl(c.limite-u)} de ${brl(c.limite)}</span></div>`:""}${ab>f.resta+0.009?`<div class="cc-l s"><span>Com faturas anteriores em aberto</span><b class="num">${brl(ab)}</b></div>`:""}</div></button>`}).join("")}</div>
-      `;
+    else h+=vFatMesBar()+`<div class="cc-lista">${ks.map(c=>cardCartao(c,ro)).join("")}</div>`;
     if(!ro)h+=`<div style="height:8px"></div><button class="btn sec full" data-act="novocartao">+ Cartão de crédito</button>`;
   }
   return h;
@@ -902,14 +910,14 @@ function vExtrato(c){
 function vCartaoDet(c){
   const ro=readOnly(),atual=faturaRef(c,hoje());
   const refs=[...new Set([...lancAll().filter(l=>l.cartaoId===c.id&&l.fatura).map(l=>l.fatura),...S.lanc.filter(l=>l.tipo==="fatura"&&l.cartaoId===c.id).map(l=>l.ref),atual])].sort();
-  const ref=S.fatRef&&refs.includes(S.fatRef)?S.fatRef:atual,f=fatura(c,ref),fe=fechamento(c,ref),venc=diaVenc(ref,c.vence),u=limiteUsado(c);
+  const ref=S.fatRef||atual,f=fatura(c,ref),fe=fechamento(c,ref),venc=diaVenc(ref,c.vence),u=limiteUsado(c);
   const st=f.total<=0?"Sem compras":f.resta<=0.009?"Paga":hoje()<fe?"Aberta · fecha "+fmtDia(fe):venc<hoje()?"Atrasada":"Fechada · vence "+fmtDia(venc);
   let h=`<div class="subhead"><button class="x" data-act="fecharsel" aria-label="Voltar">${ICON.left}</button><div><h1>${esc(c.nome)}</h1><p>Fecha dia ${c.fecha} · vence dia ${c.vence}</p></div></div>`;
   h+=`<div class="cc-det">${cartaozinho(c)}</div>`;
   if(c.limite)h+=`<section class="card" style="padding:14px 16px"><div style="display:flex;justify-content:space-between;font-weight:700;font-size:14px"><span>Limite usado ${brl(u)}</span><span class="muted">livre ${brl(c.limite-u)}</span></div><div class="lim" style="height:8px"><i style="width:${Math.min(u/c.limite*100,100)}%"></i></div></section>`;
-  h+=`<div class="abas fat-abas">${refs.map(r=>`<button data-act="fatref" data-v="${r}" aria-pressed="${r===ref}">${MES3[+r.slice(5)-1]}${r.slice(0,4)!==mesAtual().slice(0,4)?"/"+r.slice(2,4):""}${r===atual?" •":""}</button>`).join("")}</div>`;
+  h+=`<div class="mes"><button data-act="fatref" data-v="${mesAdd(ref,-1)}" aria-label="Fatura anterior">${ICON.left}</button><h1><span style="text-transform:none">Fatura de ${mesNome(ref).split(" ")[0].toLowerCase()}${ref.slice(0,4)!==mesAtual().slice(0,4)?" "+ref.slice(0,4):""}</span><small>${ref===atual?"fatura atual":`<button class="hoje" data-act="fatref" data-v="${atual}">voltar para a atual</button>`}</small></h1><button data-act="fatref" data-v="${mesAdd(ref,1)}" aria-label="Próxima fatura" ${ref>=mesAdd(atual,24)?"disabled":""}>${ICON.right}</button></div>`;
   h+=`<section class="card resumo pagar"><div class="lbl">Fatura de ${mesNome(ref)}</div><div class="big num">${brl(f.total)}</div><div class="meter-txt">${st}${f.pagoV>0&&f.resta>0.009?" · já pago "+brl(f.pagoV)+" · falta "+brl(f.resta):""}</div>
-    ${!ro&&f.resta>0.009&&hoje()>=fe?`<div class="row-btns"><button class="btn sm hero-btn" data-act="pagar" data-k="fatura" data-id="${esc(c.id)}" data-ref="${ref}">Paguei esta fatura</button></div>`:""}</section>`;
+    ${ro?"":`<div class="row-btns">${f.resta>0.009?`<button class="btn sm hero-btn" data-act="pagar" data-k="fatura" data-id="${esc(c.id)}" data-ref="${ref}">✓ Registrar pagamento</button>`:""}<button class="btn sm hero-btn" data-act="ajfat" data-id="${esc(c.id)}" data-ref="${ref}">✏️ Ajustar fatura</button></div>`}</section>`;
   if(barraDivisao(c,f))h+=`<section class="card" style="padding:14px 16px"><h2 style="margin-bottom:8px">De quem é esta fatura</h2>${barraDivisao(c,f)}</section>`;
   {const fx=fixasCartao().filter(f=>f.cartaoId===c.id&&fixaAtiva(f,mesAtual()));if(fx.length)h+=`<section class="card" style="padding:14px 16px"><h2 style="margin-bottom:6px">🔁 Fixas neste cartão</h2>${fx.map(f=>`<button class="arc-l" style="all:unset;cursor:pointer;display:flex;justify-content:space-between;width:100%;padding:6px 0;font-weight:600" data-act="editfixa" data-id="${esc(f.id)}"><span>${esc(f.descricao)} · todo dia ${f.dia}</span><b class="num">${brl(f.valor)}</b></button>`).join("")}<p class="faint small" style="margin:6px 0 0">Entram sozinhas na fatura. Toque para mudar o valor ou parar.</p></section>`}
   h+=vFatBarras(c,refs,ref);
@@ -1625,7 +1633,7 @@ const origensOps=(comCartao)=>[...contas().map(c=>["c:"+c.id,lg(c,"c",16)+" "+es
 function abrirSheet(sh){if(readOnly()&&!["fatinfo","pago"].includes(sh.kind))return;S.sh=sh;sheetRender(true)}
 function fecharSheet(){document.querySelector(".ov")?.remove();S.sh=null}
 function sheetRender(primeira){
-  const R={ft:shFt,rend:shRend,cmenu:shCMenu,cgasto:shCasaForm,cconta:shCasaForm,cdep:shCasaForm,cacerto:shCasaForm,cpagar:shCasaForm,citem:shCItem,cajustes:shCAjustes,imp:shImport,subs:shSubs,catminha:shCatMinha,acomp:shAcomp,reppagar:shRepPagar,repreceber:shRepReceber,cobrar:shCobrar,catg:shCatg,menu:shMenu,lanc:shLanc,pagar:shPagar,pago:shPago,fixa:shFixa,pagaritem:shPagarItem,conta:shConta,cartao:shCartao,fatinfo:shFatura}[S.sh.kind];
+  const R={ccmenu:shCcMenu,ajfat:shAjFat,ft:shFt,rend:shRend,cmenu:shCMenu,cgasto:shCasaForm,cconta:shCasaForm,cdep:shCasaForm,cacerto:shCasaForm,cpagar:shCasaForm,citem:shCItem,cajustes:shCAjustes,imp:shImport,subs:shSubs,catminha:shCatMinha,acomp:shAcomp,reppagar:shRepPagar,repreceber:shRepReceber,cobrar:shCobrar,catg:shCatg,menu:shMenu,lanc:shLanc,pagar:shPagar,pago:shPago,fixa:shFixa,pagaritem:shPagarItem,conta:shConta,cartao:shCartao,fatinfo:shFatura}[S.sh.kind];
   let ov=document.querySelector(".ov"),sc=0;
   if(!ov){ov=document.createElement("div");ov.className="ov";ov.dataset.act="fecharov";ov.innerHTML=`<div class="sheet" role="dialog" aria-modal="true"></div>`;document.body.appendChild(ov)}
   const sh=ov.querySelector(".sheet");sc=sh.scrollTop;
@@ -1773,6 +1781,7 @@ function shLanc(){
 }
 function atualizarPrev(){
   cPrev();
+  if(S.sh&&S.sh.kind==="ajfat"){const b=$("#ajdif"),c=cartaoDe(S.sh.id);if(b&&c)b.innerHTML=ajDif(S.sh,fatura(c,S.sh.ref).total);return}
   if(S.sh&&S.sh.kind==="rend"){const b=$("#renddif"),c=contaDe(S.sh.id);if(b&&c){b.innerHTML=rendDif(S.sh,r2((S.sh.cents||0)/100-saldoNaData(c,S.sh.data)));const pv=document.querySelector(".pg-prev");if(pv)pv.innerHTML=`<span>No app <b class="num">${brl(saldoNaData(c,S.sh.data))}</b></span><span>em ${fmtDia(S.sh.data)}</span>`}return}
   if(S.sh&&S.sh.kind==="pagar"){const b=$("#pgjur"),x=acharItem(S.sh.k,S.sh.id,S.sh.ref);if(b&&x)b.innerHTML=pgJur(S.sh,x);return}
   const p=$("#prev");if(!p||!S.sh||S.sh.kind!=="lanc")return;const F=efetivo(S.sh);
@@ -1881,7 +1890,47 @@ function excluirLanc(){
 }
 
 /* --- Paguei --- */
-function acharItem(k,id,ref){return contasDoMes(ref).find(x=>x.k===k&&x.id===id)}
+function acharItem(k,id,ref){const x=contasDoMes(ref).find(x=>x.k===k&&x.id===id);if(x||k!=="fatura")return x;
+  const c=cartaoDe(id);if(!c)return;const f=fatura(c,ref);if(!(f.resta>0.009))return;return{k:"fatura",id,ref,resta:f.resta,valor:f.total,venc:diaVenc(ref,c.vence),descricao:"Fatura "+c.nome}}
+function statusFat(c,ref){const f=fatura(c,ref),fe=fechamento(c,ref),venc=diaVenc(ref,c.vence);
+  if(f.total<=0&&f.pagoV<=0)return{t:"Sem compras",k:"vazia",f,fe,venc};if(f.resta<=0.009)return{t:"Paga",k:"paga",f,fe,venc};
+  if(hoje()<fe)return{t:"Aberta",k:"aberta",f,fe,venc};if(venc<hoje())return{t:"Vencida",k:"vencida",f,fe,venc};return{t:"Fechada",k:"fechada",f,fe,venc}}
+const fatAtualGeral=()=>{const ks=cartoes();return ks.length?ks.map(c=>faturaRef(c,hoje())).sort()[0]:mesAtual()};
+const refCartaoMes=c=>S.fatMes||fatAtualGeral();
+function vFatMesBar(){const r=S.fatMes||fatAtualGeral(),at=fatAtualGeral();
+  return `<div class="mes"><button data-act="fatmes" data-v="${mesAdd(r,-1)}" aria-label="Faturas do mês anterior">${ICON.left}</button><h1><span style="text-transform:none">Faturas de ${mesNome(r).split(" ")[0].toLowerCase()}${r.slice(0,4)!==mesAtual().slice(0,4)?" "+r.slice(0,4):""}</span><small>${r===at?"faturas atuais":`<button class="hoje" data-act="fatmes" data-v="${at}">voltar para as atuais</button>`}</small></h1><button data-act="fatmes" data-v="${mesAdd(r,1)}" aria-label="Faturas do próximo mês">${ICON.right}</button></div>`}
+function cardCartao(c,ro){
+  const ref=refCartaoMes(c),st=statusFat(c,ref),f=st.f,u=limiteUsado(c),ic={aberta:"🔓",fechada:"🔒",paga:"✓",vencida:"!",vazia:"·"}[st.k];
+  return `<div class="ccx"><button class="ccx-top" data-act="abrircartao" data-id="${esc(c.id)}"><span class="ccx-logo">${lg(c,"k",34)}</span><span class="ccx-n"><b>${esc(c.nome)}</b><small>${esc(c.bandeira||"Cartão de crédito")}${c.final?" · •••• "+esc(c.final):""}</small></span></button>
+    ${ro?"":`<button class="ccx-menu" data-act="ccmenu" data-id="${esc(c.id)}" data-ref="${ref}" aria-label="Mais opções">⋯</button>`}
+    ${c.limite?`<div class="ccx-3"><div><span>Limite</span><b class="num">${brl0(c.limite)}</b></div><div><span>Em aberto</span><b class="num">${brl0(u)}</b></div><div><span>Disponível</span><b class="num">${brl0(c.limite-u)}</b></div></div><div class="lim"><i style="width:${Math.min(u/c.limite*100,100)}%"></i></div>`:""}
+    <div class="ccx-3 ccx-d"><div><span>Fecha</span><b>${fmtDia(st.fe)}</b></div><div><span>Vence</span><b>${fmtDia(st.venc)}</b></div><div></div></div>
+    <div class="ccx-fat"><span>Fatura${st.k==="aberta"?" parcial":""}</span><b class="num">${brl(f.total)}</b></div>
+    <div class="ccx-pe"><span class="chip-st st-${st.k}">${ic} ${st.t}${f.pagoV>0&&f.resta>0.009?" · falta "+brl(f.resta):""}</span>${!ro&&f.resta>0.009?`<button class="link" data-act="pagar" data-k="fatura" data-id="${esc(c.id)}" data-ref="${ref}">✓ Registrar pagamento</button>`:""}</div></div>`;
+}
+function shCcMenu(){const F=S.sh,c=cartaoDe(F.id);if(!c)return shHead("Cartão");
+  return shHead(esc(c.nome))+`<div class="menu-ops">
+    <button class="menu-op" data-act="ajfat" data-id="${esc(c.id)}" data-ref="${F.ref}">✏️ <span><b>Ajustar fatura de ${mesCurto(F.ref)}</b><small>Colocar o valor real sem lançar compra por compra</small></span></button>
+    <button class="menu-op" data-act="abrircartao" data-id="${esc(c.id)}" data-ref="${F.ref}">📄 <span><b>Faturas e compras</b><small>Ver mês a mês, compras e pagamentos</small></span></button>
+    <button class="menu-op" data-act="editcartao" data-id="${esc(c.id)}">⚙️ <span><b>Editar cartão</b><small>Nome, limite, fechamento e vencimento</small></span></button></div>`}
+function shAjFat(){const F=S.sh,c=cartaoDe(F.id);if(!c)return shHead("Cartão");const f=fatura(c,F.ref),dif=r2((F.cents||0)/100-f.total);
+  return shHead("Ajustar fatura de "+mesCurto(F.ref))+`<div class="pg-prev"><span>No app <b class="num">${brl(f.total)}</b></span><span>${esc(c.nome)}</span></div>
+    <div class="valor-lbl">Valor real da fatura</div>${moneyIn("cents","")}
+    <div id="ajdif">${ajDif(F,f.total)}</div>
+    <p class="faint small">O app lança a diferença como um gasto na categoria <b>Cartão (ajuste)</b>, dentro desta fatura. Se depois lançar as compras certinho, é só excluir o ajuste.</p>
+    <div class="erro" id="sherro" hidden></div><div class="acoes"><button class="btn full" data-act="ajfatok">Ajustar fatura</button></div>`}
+function ajDif(F,tot){if(!F.cents)return"";const d=r2(F.cents/100-tot);if(Math.abs(d)<0.01)return `<p class="muted small" style="text-align:center">Já está igual.</p>`;
+  return d>0?`<div class="pg-jur" style="border-color:#EBC98A"><div class="arc-l"><span>Vai lançar de ajuste</span><b class="num">+ ${brl(d)}</b></div></div>`:`<div class="pg-jur"><div class="arc-l"><span>A fatura no app está maior</span><b class="num">${brl(-d)}</b></div><p class="muted small" style="margin:4px 0 0;font-weight:500">Confira se tem compra lançada a mais ou na fatura errada${S.lanc.some(l=>l.ajusteFat&&l.cartaoId===F.id&&l.fatura===F.ref)?"; o ajuste anterior será diminuído":""}.</p></div>`}
+function ajFatOk(){const F=S.sh,c=cartaoDe(F.id);if(!c)return;if(!F.cents)return erroSh("Digite o valor real da fatura.");
+  const f=fatura(c,F.ref),d=r2(F.cents/100-f.total);if(Math.abs(d)<0.01){fecharSheet();toast("Já está igual.");return}
+  const uid=S.me.uid,ex=S.lanc.find(l=>l.ajusteFat&&l.cartaoId===c.id&&l.fatura===F.ref);
+  if(ex){const nv=r2(numV(ex.valor)+d);if(nv<=0.009){api.remove(uid,"lancamentos",ex.id);fecharSheet();toast("Ajuste removido.");return}api.update(uid,"lancamentos",ex.id,{valor:nv});fecharSheet();toast("Ajuste atualizado.");return}
+  if(d<0)return erroSh("A fatura no app já está maior que o valor real. Confira as compras lançadas.");
+  if(!catsDe("saida").some(x=>x.nome==="Cartão (ajuste)")){minhasCats("saida").push({nome:"Cartão (ajuste)",emoji:"💳"});salvarPerfil()}
+  const fe=fechamento(c,F.ref),dt=hoje()<fe?hoje():iso(new Date(new Date(fe+"T12:00")-864e5));
+  api.add(uid,"lancamentos",{tipo:"saida",valor:d,data:dt,descricao:"Ajuste da fatura de "+mesCurto(F.ref),categoria:"Cartão (ajuste)",sub:"",tags:[],ignorar:false,contaId:"",cartaoId:c.id,fatura:F.ref,ajusteFat:true,criadoEm:Date.now()}).catch(()=>toast("Não consegui salvar."));
+  fecharSheet();toast("Fatura ajustada ✓");}
+function acharItemOld(){}
 function abrirPagar(k,id,ref){
   const x=acharItem(k,id,ref);if(!x)return;
   const ult=lsGet("ultima-conta-pag");
@@ -2148,7 +2197,7 @@ document.addEventListener("click",async ev=>{
     case "sofixas":S.soFixas=!S.soFixas;render();break;
     case "filtroorig":S.filtroOrig=d.v||"";render();break;
     case "abrirconta":S.tab="contas";S.contasAba="contas";S.cartaoSel=null;S.contaSel=d.id;S.mes=mesAtual();render();scrollTo(0,0);break;
-    case "abrircartao":S.tab="contas";S.contasAba="cartoes";S.contaSel=null;S.cartaoSel=d.id;S.fatRef=null;render();scrollTo(0,0);break;
+    case "abrircartao":if(S.sh)fecharSheet();S.tab="contas";S.contasAba="cartoes";S.contaSel=null;S.cartaoSel=d.id;S.fatRef=d.ref||null;render();scrollTo(0,0);break;
     case "ircartoes":S.tab="contas";S.contasAba="cartoes";S.contaSel=null;S.cartaoSel=null;render();scrollTo(0,0);break;
     case "fecharsel":S.contaSel=null;S.cartaoSel=null;render();scrollTo(0,0);break;
     case "fatref":S.fatRef=d.v;render();break;
@@ -2202,6 +2251,10 @@ document.addEventListener("click",async ev=>{
     case "novaconta":abrirSheet({kind:"conta",voltar:S.sh&&S.sh.kind==="lanc"?{...S.sh}:null,nome:"",emoji:"🏦",saldoC:null,logo:"",cor:"",tipo:"corrente",img:""});break;
     case "rend":{if(readOnly())return;abrirSheet({kind:"rend",id:d.id,cents:0,data:hoje(),focarValor:true});break}
     case "rendok":rendOk();break;
+    case "fatmes":S.fatMes=d.v===fatAtualGeral()?null:d.v;render();break;
+    case "ccmenu":abrirSheet({kind:"ccmenu",id:d.id,ref:d.ref});break;
+    case "ajfat":abrirSheet({kind:"ajfat",id:d.id,ref:d.ref,cents:0,focarValor:true});break;
+    case "ajfatok":ajFatOk();break;
     case "extgeral":S.extGeral=true;S.tab="inicio";render();scrollTo(0,0);break;
     case "extfechar":S.extGeral=false;render();scrollTo(0,0);break;
     case "fixaparatransf":{const F=S.sh,f=S.fixas.find(x=>x.id===F.id);if(!f)break;
