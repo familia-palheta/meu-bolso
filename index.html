@@ -544,7 +544,7 @@ main.larga>.hz-dev{order:2;grid-column:1/-1}main.larga>.hz-arc{order:2}
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const BRL=new Intl.NumberFormat("pt-BR",{style:"currency",currency:"BRL"});
-const APP_VER=46;
+const APP_VER=47;
 const brl=v=>BRL.format(v||0);
 const brl0=v=>(v<0?"−":"")+"R$ "+Math.round(Math.abs(v)).toLocaleString("pt-BR");
 const r2=v=>Math.round(v*100)/100;
@@ -1644,7 +1644,7 @@ function sheetRender(primeira){
 function erroSh(m){const e=$("#sherro");if(e){e.textContent=m;e.hidden=false;e.classList.remove("aviso")}else toast(m)}
 
 /* --- lançar: gasto / entrada / a pagar --- */
-function novoLanc(modo){
+function novoLanc(modo,extra){
   if(!modo)return abrirSheet({kind:"menu"});
   const ult=lsGet("ultima-origem");
   let origem=ult&&origemValida(ult)?ult:"";
@@ -1652,7 +1652,7 @@ function novoLanc(modo){
   if(modo==="parcelado")origem=cartoes().length?"k:"+cartoes()[0].id:"";
   if(modo==="transf"){const cs=contas();return abrirSheet({kind:"lanc",modo,cents:0,descricao:"",data:hoje(),de:cs[0]?.id||"",para:cs[1]?.id||"",focarValor:true})}
   if(S.casaModo&&!origem){const cs=contas();if(modo!=="parcelado"&&cs.length)origem="c:"+cs[0].id}
-  abrirSheet({kind:"lanc",modo,via:"cartao",sub:"",tagsTxt:"",ignorar:false,cents:0,descricao:"",categoria:S.casaModo&&modo==="entrada"?"Depósitos":"",data:hoje(),origem,parcelas:modo==="parcelado"?2:1,rec:"uma",nParc:2,focarValor:true,div:"padrao",pct1:50,quem:S.casaModo?meuEmail():"",origemPess:""});
+  abrirSheet({kind:"lanc",modo,via:"cartao",sub:"",tagsTxt:"",ignorar:false,cents:0,descricao:"",categoria:S.casaModo&&modo==="entrada"?"Depósitos":"",data:hoje(),origem,parcelas:modo==="parcelado"?2:1,rec:"uma",nParc:2,focarValor:true,div:"padrao",pct1:50,quem:S.casaModo?meuEmail():"",origemPess:"",...(extra||{})});
 }
 function shSubs(){
   const cat=S.sh.cat,l=subsDe(cat);
@@ -2249,7 +2249,9 @@ document.addEventListener("click",async ev=>{
     case "piexcluir":if(confirmar(el)){api.remove(S.me.uid,"pagar",S.sh.id);fecharSheet();toast("Excluído.")}break;
     case "piexcluirtudo":if(confirmar(el)){const p=S.pagar.find(x=>x.id===S.sh.id);const ids=S.pagar.filter(x=>x.grupo===p.grupo&&!S.lanc.some(l=>l.pagarId===x.id)).map(x=>x.id);api.removeMany(S.me.uid,"pagar",ids);fecharSheet();toast(ids.length+" parcelas excluídas.")}break;
     case "novaconta":abrirSheet({kind:"conta",voltar:S.sh&&S.sh.kind==="lanc"?{...S.sh}:null,nome:"",emoji:"🏦",saldoC:null,logo:"",cor:"",tipo:"corrente",img:""});break;
-    case "rend":{if(readOnly())return;abrirSheet({kind:"rend",id:d.id,cents:0,data:hoje(),focarValor:true});break}
+    case "rend":{if(readOnly())return;const c=contaDe(d.id);if(!c)break;
+      if(!catsDe("entrada").some(x=>x.nome===CAT_REND)){minhasCats("entrada").push({nome:CAT_REND,emoji:"📈"});salvarPerfil()}
+      novoLanc("entrada",{origem:"c:"+c.id,categoria:CAT_REND,descricao:"Rendimento "+c.nome});break}
     case "rendok":rendOk();break;
     case "fatmes":S.fatMes=d.v===fatAtualGeral()?null:d.v;render();break;
     case "ccmenu":abrirSheet({kind:"ccmenu",id:d.id,ref:d.ref});break;
