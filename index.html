@@ -544,7 +544,7 @@ main.larga>.hz-dev{order:2;grid-column:1/-1}main.larga>.hz-arc{order:2}
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const BRL=new Intl.NumberFormat("pt-BR",{style:"currency",currency:"BRL"});
-const APP_VER=47;
+const APP_VER=48;
 const brl=v=>BRL.format(v||0);
 const brl0=v=>(v<0?"−":"")+"R$ "+Math.round(Math.abs(v)).toLocaleString("pt-BR");
 const r2=v=>Math.round(v*100)/100;
@@ -1230,10 +1230,10 @@ function vInicioHoje(ls,t,pend){
   return h;
 }
 function vExtratoGeral(inline){
-  const m=S.mes,cur=m===mesAtual(),fut=m>mesAtual(),ids=new Set(contasNoTotal().map(c=>c.id));
+  const m=S.mes,cur=m===mesAtual(),fut=m>mesAtual(),ids=new Set(contas().map(c=>c.id));
   const ant=mesAdd(m,-1),ini=saldoTotalEm(fimDoMes(ant));
-  let h=inline?`<div class="sec-t" style="margin-top:6px"><span>Extrato de ${mesCurto(m)}</span></div>`:`<div class="subhead"><button class="x" data-act="extfechar" aria-label="Voltar">${ICON.left}</button><div><h1>Extrato</h1><p>Todas as contas que contam no saldo</p></div></div>`+vMes("mes",12);
-  const ls=[...doMes(m),...(m>=mesAtual()?transfPrevistas(m):[])].filter(l=>dataOk(l)&&(ids.has(l.contaId)||ids.has(l.contaDestId))).filter(l=>Math.abs(efeitoTotal(l))>0.004||l.tipo==="transf");
+  let h=inline?`<div class="sec-t" style="margin-top:6px"><span>Extrato de ${mesCurto(m)}</span></div>`:`<div class="subhead"><button class="x" data-act="extfechar" aria-label="Voltar">${ICON.left}</button><div><h1>Extrato</h1><p>Todas as contas · as que não contam no total aparecem em cinza</p></div></div>`+vMes("mes",12);
+  const ls=[...doMes(m),...(m>=mesAtual()?transfPrevistas(m):[])].filter(l=>dataOk(l)&&(ids.has(l.contaId)||ids.has(l.contaDestId)));
   const asc=[...ls].sort((a,b)=>a.data.localeCompare(b.data)||(a.criadoEm||0)-(b.criadoEm||0));
   const saldoDia=new Map();let run=ini;
   if(run!=null)for(const l of asc){run=r2(run+efeitoTotal(l));saldoDia.set(l.data,run)}
@@ -1244,9 +1244,10 @@ function vExtratoGeral(inline){
   const g=new Map();for(const l of [...asc].reverse()){if(!g.has(l.data))g.set(l.data,[]);g.get(l.data).push(l)}
   for(const[d,itens]of g){
     h+=`<div class="dia"><span>${diaNome(d)}${d>hoje()?" · previsto":""}</span></div><div class="itens">`;
-    for(const l of itens){const v=efeitoTotal(l),tr=l.tipo==="transf",fat=l.tipo==="fatura",trI=tr&&Math.abs(v)<0.005;
+    for(const l of itens){const vt=efeitoTotal(l),tr=l.tipo==="transf",fat=l.tipo==="fatura",trI=tr&&Math.abs(vt)<0.005&&contasNoTotal().some(c=>c.id===l.contaId)&&contasNoTotal().some(c=>c.id===l.contaDestId);
+      const foraT=!tr&&Math.abs(vt)<0.005,cc=contaDe(l.contaId),v=foraT&&cc?efeitoConta(cc,l):vt,trF=tr&&!trI&&Math.abs(vt)<0.005;
       const cm=l.tipo==="casamov",nmC=tr?(nomeConta(l.contaId)+" → "+nomeConta(l.contaDestId)):nomeConta(l.contaId)+(cm?" · 🏠 Casa":"");
-      h+=`<button class="item" data-act="editar" data-id="${esc(l.id)}"><span class="ic" style="background:${v>0?"var(--in-soft)":"var(--soft)"}">${tr?"↔️":fat?"💳":emojiDe(l.categoria,l.tipo)}</span><span style="min-width:0"><div class="t">${esc(l.descricao||(tr?"Transferência":fat?"Pagamento de fatura":l.categoria))}${l.previsto?` <span class="tag">🔁 programada</span>`:""}</div><div class="s">${esc(nmC)}${fat||tr||cm?"":" · "+esc(catLabel(l))}</div></span><span class="v num" style="color:${trI?"var(--muted)":v>0?"var(--in)":"inherit"}">${trI?"↔ "+brl(numV(l.valor)):(v>0?"+":"−")+brl(Math.abs(v))}</span></button>`}
+      h+=`<button class="item" data-act="editar" data-id="${esc(l.id)}"><span class="ic" style="background:${v>0?"var(--in-soft)":"var(--soft)"}">${tr?"↔️":fat?"💳":emojiDe(l.categoria,l.tipo)}</span><span style="min-width:0"><div class="t">${esc(l.descricao||(tr?"Transferência":fat?"Pagamento de fatura":l.categoria))}${l.previsto?` <span class="tag">🔁 programada</span>`:""}${foraT||trF?` <span class="tag">fora do total</span>`:""}</div><div class="s">${esc(nmC)}${fat||tr||cm?"":" · "+esc(catLabel(l))}</div></span><span class="v num" style="color:${trI||trF||foraT?"var(--muted)":v>0?"var(--in)":"inherit"}">${trI||trF?"↔ "+brl(numV(l.valor)):(v>0?"+":"−")+brl(Math.abs(v))}</span></button>`}
     h+=`</div>${saldoDia.has(d)?`<div class="saldo-dia"><span>Saldo do dia</span><b class="num">${sg(saldoDia.get(d))}</b></div>`:""}`;
   }
   return h;

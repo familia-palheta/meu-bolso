@@ -1,4 +1,4 @@
-const C="meubolso-v47";
+const C="meubolso-v48";
 const ARQ=["./","./index.html","./manifest.webmanifest","./icon-192.png","./icon-512.png","./firebase-config.js"];
 self.addEventListener("install",e=>{
   e.waitUntil(caches.open(C).then(c=>Promise.all(ARQ.map(a=>c.add(a).catch(()=>{})))));
