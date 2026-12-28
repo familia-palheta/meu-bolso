@@ -547,7 +547,7 @@ main.larga>.hz-dev{order:2;grid-column:1/-1}main.larga>.hz-arc{order:2}
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const BRL=new Intl.NumberFormat("pt-BR",{style:"currency",currency:"BRL"});
-const APP_VER=50;
+const APP_VER=51;
 const brl=v=>BRL.format(v||0);
 const brl0=v=>(v<0?"−":"")+"R$ "+Math.round(Math.abs(v)).toLocaleString("pt-BR");
 const r2=v=>Math.round(v*100)/100;
@@ -1777,6 +1777,9 @@ function shLanc(){
   const lblData=cartaoPar?"Data da compra":carne?"Vencimento da próxima parcela":modo==="conta"?(F.rec==="mes"?(F.fxCartao?"Próxima cobrança no cartão":"Próximo vencimento"):"Data de vencimento"):"Data";
   const futuro=modo==="conta"||carne;
   h+=`<label class="campo"><span>${lblData}</span><input type="date" data-bind="data" value="${F.data}" ${futuro?"":`max="${hoje()}"`}></label>`;
+  if((modo==="saida"||modo==="parcelado")&&(F.origem||"").startsWith("k:")&&!o.parcela&&cartaoDe(F.origem.slice(2))){
+    if(F.fatD===undefined)F.fatD=o.fatura&&o.cartaoId?mesDiff(o.fatura,faturaRef(cartaoDe(o.cartaoId),o.data)):0;
+    h+=`<label class="campo"><span>${(+F.parcelas>1||modo==="parcelado")&&!ed?"Primeira parcela na fatura de":"Entra na fatura de"}</span><select data-bind="fatD" data-num="1" id="fatsel">${fatOpts(F)}</select></label>`;}
   h+=campoRep(F);
   h+=`<div class="prev" id="prev" hidden></div>`+shDetalhes(F)+`<div class="erro" id="sherro" hidden></div>`;
   if(ed)h+=`<div class="acoes dois"><button class="btn danger" data-act="lexcluir">${o.parcela?"Excluir compra":o.fixaId||o.pagarId?"Desfazer pagamento":"Excluir"}</button><button class="btn" data-act="lsalvar">Salvar</button></div>`;
@@ -1792,7 +1795,7 @@ function atualizarPrev(){
   let t="";
   if(F.modo==="saida"&&F.origem.startsWith("k:")){
     const c=cartaoDe(F.origem.slice(2));
-    if(c){const n=Math.max(1,+F.parcelas||1),v=F.cents/100,ref=faturaRef(c,F.data||hoje());
+    if(c){const n=Math.max(1,+F.parcelas||1),v=F.cents/100,ref=mesAdd(faturaRef(c,F.data||hoje()),+F.fatD||0);
       t=n>1?`${n}x de ${brl(v/n)} · 1ª parcela na fatura de <b>${mesCurto(ref)}</b> (vence ${fmtDia(diaVenc(ref,c.vence))}), última em ${mesNome(mesAdd(ref,n-1))}. As parcelas aparecem sozinhas em “A pagar”, dentro da fatura.`:`Vai na fatura de <b>${mesCurto(ref)}</b> (vence ${fmtDia(diaVenc(ref,c.vence))}).`}
   }else if(F.modo==="conta"){
     const v=F.cents/100,d=F.data||hoje(),n=Math.max(2,+F.nParc||2),ult=addMesesData(d,n-1);
@@ -1857,7 +1860,7 @@ async function salvarLanc(outro){
       const o=F.orig,l={...o,...base,valor:F.cents/100,data:F.data};delete l.id;
       {const vc=F.vencimento??o.vencimento??"";if(vc&&!o.parcela){l.vencimento=vc;l.pagoEm=F.data}else if(!o.fixaId&&!o.pagarId&&!o.jurosDe){delete l.vencimento;delete l.pagoEm}else if(o.vencimento)l.pagoEm=F.data}
       if(o.parcela){l.cartaoId=o.cartaoId;l.contaId=o.contaId||"";l.fatura=o.fatura}
-      else if(l.cartaoId){const c=cartaoDe(l.cartaoId);l.fatura=c?faturaRef(c,F.data):""}else delete l.fatura;
+      else if(l.cartaoId){const c=cartaoDe(l.cartaoId);l.fatura=c?mesAdd(faturaRef(c,F.data),+F.fatD||0):""}else delete l.fatura;
       if(!rp)delete l.repPara;
       if(!o.parcela&&(o.repG||rp)){const g=o.repG||("r"+novoId());if(rp)l.repG=g;else delete l.repG;
         const c=l.cartaoId?cartaoDe(l.cartaoId):null;
@@ -1876,10 +1879,10 @@ async function salvarLanc(outro){
         if(pt.para){repG="r"+novoId();b0.repPara=pt.para;b0.repG=repG;const nm=primeiroNome(nomeRep(pt.para));garantirReemb(nm);b0.categoria=CAT_REEMB;b0.sub=nm}else{delete b0.repPara;delete b0.repG}
         const rd=(l)=>repDoLanc({...l,categoria:catO,sub:subO},c,pt.para,repG);
         if(c&&n>1){
-          const ref=faturaRef(c,F.data),b=Math.floor(pt.cents/n),resto=pt.cents-b*n;
+          const ref=mesAdd(faturaRef(c,F.data),+F.fatD||0),b=Math.floor(pt.cents/n),resto=pt.cents-b*n;
           const ls=Array.from({length:n},(_,i)=>({...b0,valor:(b+(i===0?resto:0))/100,data:addMesesData(F.data,i),fatura:mesAdd(ref,i),parcela:{n:i+1,total:n,grupo:gP,valorTotal:pt.cents/100},criadoEm:agora+i+k*100}));
           let q=api.addMany(uid,"lancamentos",ls);if(pt.para)q=q.then(()=>apiR().repAddMany(ls.map(rd)));ps.push(q);
-        }else{const l={...b0,valor:pt.cents/100,data:F.data,criadoEm:agora+k};if(c)l.fatura=faturaRef(c,F.data);
+        }else{const l={...b0,valor:pt.cents/100,data:F.data,criadoEm:agora+k};if(c)l.fatura=mesAdd(faturaRef(c,F.data),+F.fatD||0);
           if(F.vencimento&&F.vencimento!==F.data&&(F.modo==="saida"||F.modo==="entrada")){l.vencimento=F.vencimento;l.pagoEm=F.data}
           let q=api.add(uid,"lancamentos",l);if(pt.para)q=q.then(()=>apiR().repAddMany([rd(l)]));ps.push(q)}
       });
@@ -2333,6 +2336,7 @@ document.addEventListener("input",e=>{
   if(t.dataset.bind&&t.type==="checkbox"){S.sh[t.dataset.bind]=t.checked;return}
   if(t.dataset.bind){S.sh[t.dataset.bind]=t.dataset.num?(t.value===""?"":+t.value):t.value;
     if(/^dv\d+$/.test(t.dataset.bind)){const b=$("#divme");if(b)b.innerHTML=divResumo(S.sh)}
+    if(t.dataset.bind==="data"){const b=$("#fatsel");if(b)b.innerHTML=fatOpts(S.sh)}
     if(t.dataset.bind==="descricao"){const b=$("#sugs");if(b){S.sh.sugOff=false;b.innerHTML=sugsHtml(S.sh)}}
     if(t.dataset.bind==="parcelas"||t.dataset.bind==="nParc"){document.querySelectorAll(`[data-k="${t.dataset.bind}"]`).forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.v)===String(t.value)))}
     atualizarPrev()}
@@ -2702,6 +2706,9 @@ function garantirReemb(nome){let mud=false;
   S.perfil.subs=S.perfil.subs||{};const l=S.perfil.subs[CAT_REEMB]=S.perfil.subs[CAT_REEMB]||[];
   if(nome&&!l.some(x=>x.toLowerCase()===nome.toLowerCase())){l.push(nome);mud=true}
   if(mud)salvarPerfil();}
+const mesDiff=(a,b)=>(+a.slice(0,4)-+b.slice(0,4))*12+(+a.slice(5,7)-+b.slice(5,7));
+function fatOpts(F){const c=cartaoDe((F.origem||"").slice(2));if(!c||!F.data)return"";const auto=faturaRef(c,F.data),d=+F.fatD||0;
+  return [-1,0,1,2].map(k=>{const r=mesAdd(auto,k);return `<option value="${k}" ${k===d?"selected":""}>${mesNome(r)}${k===0?" (automática)":""} · vence ${fmtDia(diaVenc(r,c.vence))}</option>`}).join("")}
 function divPartes(F){const sel=F.divPess||[],tot=F.cents||0;if(!sel.length)return null;
   if((F.divModo||"igual")==="igual"){const n=sel.length+1,b=Math.floor(tot/n),r=tot-b*n;return[{para:"",cents:b+r},...sel.map(e=>({para:e,cents:b}))]}
   const os=sel.map((e,i)=>({para:e,cents:valTxt(F["dv"+i])}));const outros=os.reduce((a,x)=>a+x.cents,0);return[{para:"",cents:tot-outros},...os]}
